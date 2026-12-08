@@ -99,7 +99,6 @@ public partial class MainWindow : Window
         DetailsBox.Clear();
         ScanProgress.Value = 0;
         StatusText.Text = "Starting read-only inspection…";
-        ScannerStatusText.Text = "Inspection is running. Keep the computer owner informed.";
         Navigate("Scanner");
 
         var scanner = new Scanner(Log, (value, status) => Dispatcher.Invoke(() =>
@@ -107,7 +106,6 @@ public partial class MainWindow : Window
             ScanProgress.Value = value;
             ProgressText.Text = $"{value}%";
             StatusText.Text = status;
-            ScannerStatusText.Text = status;
         }));
 
         try
@@ -117,7 +115,6 @@ public partial class MainWindow : Window
             UpdateCounts();
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = true;
             StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all findings.";
-            ScannerStatusText.Text = StatusText.Text;
             DashboardStatus.Text = $"Last scan completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
             LatestActivityText.Text = DashboardStatus.Text;
             if (_autoSave) SaveReportToHistory(_lastReport);
@@ -127,7 +124,6 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Scan failed.";
-            ScannerStatusText.Text = "Scan failed. See activity log for details.";
             Log($"ERROR: {ex}");
             MessageBox.Show(ex.Message, "Scan error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
