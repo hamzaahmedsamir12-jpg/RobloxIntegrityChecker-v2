@@ -110,6 +110,7 @@
                     <Button x:Name="DashboardNav" Style="{StaticResource NavButton}" Content="◈    Overview" Click="DashboardNav_Click" Background="#1B385B" Foreground="White"/>
                     <Button x:Name="ScannerNav" Style="{StaticResource NavButton}" Content="⌕    Scanner" Click="ScannerNav_Click"/>
                     <Button x:Name="FindingsNav" Style="{StaticResource NavButton}" Content="▤    Findings" Click="FindingsNav_Click"/>
+                    <Button x:Name="CheatDetectionNav" Style="{StaticResource NavButton}" Content="⚑    Cheat detection" Click="CheatDetectionNav_Click"/>
                     <Button x:Name="HistoryNav" Style="{StaticResource NavButton}" Content="◷    Scan history" Click="HistoryNav_Click"/>
                     <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Content="⚙    Settings" Click="SettingsNav_Click"/>
                 </StackPanel>
@@ -276,6 +277,47 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="Observation details" FontSize="16" FontWeight="Bold" Margin="0,0,0,13"/>
                                 <TextBox x:Name="DetailsBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- CHEAT DETECTION -->
+                <Grid x:Name="CheatDetectionPage" Visibility="Collapsed">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                        <Border Background="#D92C2419" BorderBrush="#80613A" BorderThickness="1" CornerRadius="15" Padding="18">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="CHEAT-RELATED INDICATORS" Foreground="#FFD27A" FontSize="10" FontWeight="Bold"/>
+                                    <TextBlock Text="Potential matches found" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
+                                    <TextBlock Text="Shows only scan observations that matched broad cheat/tampering-related keywords. These are leads to review, not proof that a cheat was installed or used." Foreground="#D4C39E" TextWrapping="Wrap" MaxWidth="760" LineHeight="18"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" Background="#3A2D1B" BorderBrush="#A47A3C" BorderThickness="1" CornerRadius="13" Padding="17,10" VerticalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock Text="MATCHES" Foreground="#E9C987" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#FFF1D1" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#D9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="10" Margin="0,0,8,0">
+                            <DataGrid x:Name="CheatDetectionGrid" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="CheatDetectionGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="INDICATOR" Binding="{Binding Title}" Width="*"/>
+                                    <DataGridTextColumn Header="SOURCE" Binding="{Binding Category}" Width="125"/>
+                                    <DataGridTextColumn Header="CONFIDENCE" Binding="{Binding Confidence}" Width="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                        <Border Grid.Column="1" Background="#D9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="17" Margin="8,0,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Indicator details" FontSize="16" FontWeight="Bold" Margin="0,0,0,13"/>
+                                <TextBox x:Name="CheatDetectionDetailsBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Text="Run a scan to see potential cheat-related indicators here."/>
                             </DockPanel>
                         </Border>
                     </Grid>
