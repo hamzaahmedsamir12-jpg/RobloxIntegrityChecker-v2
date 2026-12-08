@@ -1,10 +1,13 @@
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace RobloxIntegrityChecker;
 
@@ -20,20 +23,46 @@ public partial class MainWindow : Window
     private ScanReport? _lastReport;
     private bool _autoSave = true;
     private bool _loading;
+    private TimeSpan _lastDuration = TimeSpan.Zero;
 
     public MainWindow()
     {
         InitializeComponent();
+
         _historyPath = Path.Combine(_dataDirectory, "history");
         _settingsPath = Path.Combine(_dataDirectory, "settings.json");
+
         FindingsGrid.ItemsSource = _items;
         HistoryList.ItemsSource = _history;
+
         Directory.CreateDirectory(_historyPath);
         LoadSettings();
         LoadHistory();
+
         Log("Application ready. Standard user permissions are sufficient for supported checks.");
-        Log("Findings are indicators only. A scan cannot prove cheating or prove a client is clean.");
+        Log("Read-only inspection only. Findings are indicators, not proof of cheating or malware.");
         Navigate("Dashboard");
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        // A short entrance transition gives the workspace a little depth without
+        // relying on a third-party animation package or reducing scan reliability.
+        RootContent.Opacity = 0;
+        var transform = new TranslateTransform(0, 12);
+        RootContent.RenderTransform = transform;
+
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(360))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        var rise = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(420))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        RootContent.BeginAnimation(OpacityProperty, fade);
+        transform.BeginAnimation(TranslateTransform.YProperty, rise);
     }
 
     private void Log(string message)
@@ -43,6 +72,7 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(() => Log(message));
             return;
         }
+
         if (LogBox == null) return;
         LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
         LogBox.ScrollToEnd();
@@ -58,26 +88,35 @@ public partial class MainWindow : Window
 
         PageTitle.Text = page switch
         {
-            "Dashboard" => "Dashboard",
+            "Dashboard" => "Overview",
             "Scanner" => "Scanner",
             "Findings" => "Investigation findings",
-            "History" => "Investigation history",
+            "History" => "Scan history",
             _ => "Settings"
         };
+
         PageSubtitle.Text = page switch
         {
-            "Dashboard" => "Overview of local Roblox integrity inspections",
+            "Dashboard" => "Your local Roblox integrity workspace",
             "Scanner" => "Run and monitor a transparent, read-only inspection",
             "Findings" => "Search and review every observation from the selected scan",
             "History" => "Reopen previous inspections stored on this computer",
             _ => "Control local storage and understand inspection limitations"
         };
 
-        DashboardNav.Background = page == "Dashboard" ? (System.Windows.Media.Brush)FindResource("Panel2") : System.Windows.Media.Brushes.Transparent;
-        ScannerNav.Background = page == "Scanner" ? (System.Windows.Media.Brush)FindResource("Panel2") : System.Windows.Media.Brushes.Transparent;
-        FindingsNav.Background = page == "Findings" ? (System.Windows.Media.Brush)FindResource("Panel2") : System.Windows.Media.Brushes.Transparent;
-        HistoryNav.Background = page == "History" ? (System.Windows.Media.Brush)FindResource("Panel2") : System.Windows.Media.Brushes.Transparent;
-        SettingsNav.Background = page == "Settings" ? (System.Windows.Media.Brush)FindResource("Panel2") : System.Windows.Media.Brushes.Transparent;
+        var selected = (Brush)FindResource("Panel2");
+        var idle = Brushes.Transparent;
+        DashboardNav.Background = page == "Dashboard" ? selected : idle;
+        ScannerNav.Background = page == "Scanner" ? selected : idle;
+        FindingsNav.Background = page == "Findings" ? selected : idle;
+        HistoryNav.Background = page == "History" ? selected : idle;
+        SettingsNav.Background = page == "Settings" ? selected : idle;
+
+        DashboardNav.Foreground = page == "Dashboard" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
+        ScannerNav.Foreground = page == "Scanner" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
+        FindingsNav.Foreground = page == "Findings" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
+        HistoryNav.Foreground = page == "History" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
+        SettingsNav.Foreground = page == "Settings" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
 
         if (page == "History") LoadHistory();
         if (page == "Findings") ApplyFindingFilter();
@@ -91,41 +130,56 @@ public partial class MainWindow : Window
 
     private async void ScanButton_Click(object sender, RoutedEventArgs e)
     {
-        if (ScanButton.IsEnabled == false) return;
+        if (!ScanButton.IsEnabled) return;
+
         ScanButton.IsEnabled = false;
         ExportJsonButton.IsEnabled = false;
         ExportTextButton.IsEnabled = false;
         _items.Clear();
         DetailsBox.Clear();
         ScanProgress.Value = 0;
-        StatusText.Text = "Starting read-only inspection…";
+        ProgressText.Text = "0%";
+        StatusText.Text = "Preparing read-only inspection…";
         Navigate("Scanner");
 
+        var timer = Stopwatch.StartNew();
         var scanner = new Scanner(Log, (value, status) => Dispatcher.Invoke(() =>
         {
-            ScanProgress.Value = value;
-            ProgressText.Text = $"{value}%";
+            ScanProgress.Value = Math.Clamp(value, 0, 100);
+            ProgressText.Text = $"{Math.Clamp(value, 0, 100)}%";
             StatusText.Text = status;
         }));
 
         try
         {
             _lastReport = await scanner.RunAsync();
-            foreach (var finding in _lastReport.Findings) _items.Add(finding);
+            timer.Stop();
+            _lastDuration = timer.Elapsed;
+
+            foreach (var finding in _lastReport.Findings)
+                _items.Add(finding);
+
             UpdateCounts();
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = true;
-            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all findings.";
-            DashboardStatus.Text = $"Last scan completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
+
+            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
+            DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
+            LastScanText.Text = _lastReport.FinishedAt.ToString("g");
+            ScanDurationText.Text = FormatDuration(_lastDuration);
             LatestActivityText.Text = DashboardStatus.Text;
-            if (_autoSave) SaveReportToHistory(_lastReport);
-            Log("Results populated. Open Findings to inspect details and false-positive context.");
+
+            if (_autoSave)
+                SaveReportToHistory(_lastReport);
+
+            Log($"Inspection completed in {FormatDuration(_lastDuration)}. Review leads are not confirmed threats.");
             Navigate("Findings");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Scan failed.";
+            timer.Stop();
+            StatusText.Text = "Inspection failed.";
             Log($"ERROR: {ex}");
-            MessageBox.Show(ex.Message, "Scan error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Inspection error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -133,22 +187,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private static string FormatDuration(TimeSpan duration)
+    {
+        if (duration.TotalMinutes >= 1)
+            return $"{(int)duration.TotalMinutes}m {duration.Seconds}s";
+        return $"{Math.Max(0, duration.Seconds)}.{duration.Milliseconds / 100}s";
+    }
+
     private void UpdateCounts()
     {
+        // These are counts of recorded observations, not files scanned or confirmed malware.
         CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
         DetectedCount.Text = _items.Count.ToString();
-        FindingCountText.Text = $"{_items.Count} findings";
+        FindingCountText.Text = $"{_items.Count} observations";
     }
 
     private void FindingsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (FindingsGrid.SelectedItem is not Finding f) return;
+
         DetailsBox.Text =
             $"Timestamp: {f.Timestamp:O}{Environment.NewLine}" +
-            $"Severity: {f.Severity}{Environment.NewLine}" +
+            $"Type: {f.Severity}{Environment.NewLine}" +
             $"Category: {f.Category}{Environment.NewLine}" +
-            $"Finding: {f.Title}{Environment.NewLine}{Environment.NewLine}" +
+            $"Observation: {f.Title}{Environment.NewLine}{Environment.NewLine}" +
             $"Evidence:{Environment.NewLine}{f.Evidence}{Environment.NewLine}{Environment.NewLine}" +
             $"Explanation:{Environment.NewLine}{f.Explanation}{Environment.NewLine}{Environment.NewLine}" +
             $"Confidence: {f.Confidence}{Environment.NewLine}" +
@@ -161,13 +224,15 @@ public partial class MainWindow : Window
     private void ApplyFindingFilter()
     {
         if (FindingsGrid == null) return;
+
         string query = SearchBox?.Text?.Trim() ?? "";
         var matches = _items.Where(f =>
             string.IsNullOrWhiteSpace(query) ||
             $"{f.Severity} {f.Category} {f.Title} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
         FindingsGrid.ItemsSource = matches;
-        FindingCountText.Text = $"{matches.Count} of {_items.Count} findings";
+        FindingCountText.Text = $"{matches.Count} of {_items.Count} observations";
     }
 
     private void SaveReportToHistory(ScanReport report)
@@ -180,28 +245,38 @@ public partial class MainWindow : Window
             LoadHistory();
             Log("Inspection saved to local history.");
         }
-        catch (Exception ex) { Log($"Could not save local history: {ex.Message}"); }
+        catch (Exception ex)
+        {
+            Log($"Could not save local history: {ex.Message}");
+        }
     }
 
     private void LoadHistory()
     {
         _history.Clear();
         if (!Directory.Exists(_historyPath)) return;
+
         foreach (string file in Directory.EnumerateFiles(_historyPath, "*.json").OrderByDescending(File.GetLastWriteTimeUtc))
         {
             try
             {
                 var report = JsonSerializer.Deserialize<ScanReport>(File.ReadAllText(file));
                 if (report != null)
+                {
                     _history.Add(new HistoryEntry
                     {
                         FilePath = file,
                         Report = report,
                         Title = $"{report.FinishedAt:g}  |  {report.Findings.Count} observations  |  {Path.GetFileName(file)}"
                     });
+                }
             }
-            catch (Exception ex) { Log($"Skipped unreadable history entry: {Path.GetFileName(file)} ({ex.GetType().Name})"); }
+            catch (Exception ex)
+            {
+                Log($"Skipped unreadable history entry: {Path.GetFileName(file)} ({ex.GetType().Name})");
+            }
         }
+
         LatestActivityText.Text = _history.Count == 0
             ? "No saved inspections yet."
             : $"{_history.Count} inspection(s) saved locally. Most recent: {_history[0].Report.FinishedAt:g}.";
@@ -210,11 +285,16 @@ public partial class MainWindow : Window
     private void HistoryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (HistoryList.SelectedItem is not HistoryEntry entry) return;
+
         _lastReport = entry.Report;
         _items.Clear();
-        foreach (var finding in entry.Report.Findings) _items.Add(finding);
+        foreach (var finding in entry.Report.Findings)
+            _items.Add(finding);
+
         UpdateCounts();
         DashboardStatus.Text = $"Opened saved inspection from {entry.Report.FinishedAt:g}.";
+        LastScanText.Text = entry.Report.FinishedAt.ToString("g");
+        ScanDurationText.Text = "Not recorded for this saved scan";
         Log($"Opened history entry: {Path.GetFileName(entry.FilePath)}");
         Navigate("Findings");
     }
@@ -228,13 +308,6 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
-    private void SaveSettings_Click(object sender, RoutedEventArgs e)
-    {
-        _autoSave = AutoSaveCheck.IsChecked == true;
-        SaveSettings();
-        MessageBox.Show("Settings saved locally.", "Settings", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-
     private void LoadSettings()
     {
         _loading = true;
@@ -245,10 +318,17 @@ public partial class MainWindow : Window
                 var data = JsonSerializer.Deserialize<SettingsData>(File.ReadAllText(_settingsPath));
                 _autoSave = data?.AutoSaveHistory ?? true;
             }
+
             AutoSaveCheck.IsChecked = _autoSave;
         }
-        catch (Exception ex) { Log($"Settings could not be loaded: {ex.Message}"); }
-        finally { _loading = false; }
+        catch (Exception ex)
+        {
+            Log($"Settings could not be loaded: {ex.Message}");
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private void SaveSettings()
@@ -256,31 +336,51 @@ public partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(_dataDirectory);
-            File.WriteAllText(_settingsPath, JsonSerializer.Serialize(new SettingsData { AutoSaveHistory = _autoSave }, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(_settingsPath,
+                JsonSerializer.Serialize(new SettingsData { AutoSaveHistory = _autoSave }, new JsonSerializerOptions { WriteIndented = true }));
             Log("Settings saved.");
         }
-        catch (Exception ex) { Log($"Settings could not be saved: {ex.Message}"); }
+        catch (Exception ex)
+        {
+            Log($"Settings could not be saved: {ex.Message}");
+        }
     }
 
     private void ExportJson_Click(object sender, RoutedEventArgs e)
     {
         if (_lastReport == null) return;
-        var dialog = new SaveFileDialog { Filter = "JSON report (*.json)|*.json", FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "JSON report (*.json)|*.json",
+            FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.json"
+        };
         if (dialog.ShowDialog() != true) return;
+
         try
         {
             var report = CreateExportReport();
-            File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(dialog.FileName,
+                JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
             Log($"JSON report exported to {dialog.FileName}");
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Export error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Export error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void ExportText_Click(object sender, RoutedEventArgs e)
     {
         if (_lastReport == null) return;
-        var dialog = new SaveFileDialog { Filter = "Text report (*.txt)|*.txt", FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.txt" };
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Text report (*.txt)|*.txt",
+            FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.txt"
+        };
         if (dialog.ShowDialog() != true) return;
+
         try
         {
             var report = CreateExportReport();
@@ -291,24 +391,36 @@ public partial class MainWindow : Window
             builder.AppendLine($"Finished: {report.FinishedAt:O}");
             builder.AppendLine(report.Scope);
             builder.AppendLine($"Tool version: {report.ToolVersion}");
-            builder.AppendLine("\nLIMITATIONS");
-            foreach (var limitation in report.Limitations) builder.AppendLine("- " + limitation);
+            builder.AppendLine();
+            builder.AppendLine("LIMITATIONS");
+
+            foreach (var limitation in report.Limitations)
+                builder.AppendLine("- " + limitation);
+
             builder.AppendLine(new string('=', 80));
             foreach (var finding in report.Findings)
             {
                 builder.AppendLine($"[{finding.Severity}] {finding.Category} — {finding.Title}");
                 builder.AppendLine($"Time: {finding.Timestamp:O}");
-                if (!string.IsNullOrWhiteSpace(finding.Evidence)) builder.AppendLine($"Evidence: {finding.Evidence}");
+                if (!string.IsNullOrWhiteSpace(finding.Evidence))
+                    builder.AppendLine($"Evidence: {finding.Evidence}");
                 builder.AppendLine($"Explanation: {finding.Explanation}");
                 builder.AppendLine($"Confidence: {finding.Confidence}");
                 builder.AppendLine($"Recommended next step: {finding.RecommendedAction}");
-                if (!string.IsNullOrWhiteSpace(finding.AdvantageContext)) builder.AppendLine($"Context: {finding.AdvantageContext}");
+
+                if (!string.IsNullOrWhiteSpace(finding.AdvantageContext))
+                    builder.AppendLine($"Context: {finding.AdvantageContext}");
+
                 builder.AppendLine();
             }
+
             File.WriteAllText(dialog.FileName, builder.ToString());
             Log($"Text report exported to {dialog.FileName}");
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Export error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Export error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private ScanReport CreateExportReport()
