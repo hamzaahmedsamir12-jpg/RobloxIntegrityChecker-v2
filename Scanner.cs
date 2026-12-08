@@ -49,11 +49,12 @@ public sealed class Scanner
     private static int SeverityRank(string s) => s switch { "Suspicious" => 2, "Clean" => 1, _ => 0 };
 
     private void Add(string severity, string category, string title, string evidence, string explanation,
-        string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.")
+        string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
+        string indicatorType = "Review lead")
     {
         _findings.Add(new Finding { Severity = severity, Category = category, Title = title,
             Evidence = evidence, Explanation = explanation, AdvantageContext = advantage,
-            Confidence = confidence, RecommendedAction = action });
+            Confidence = confidence, RecommendedAction = action, IndicatorType = indicatorType });
         _log($"[{severity.ToUpperInvariant()} / {confidence} confidence] {category}: {title} — {Trim(evidence, 180)}");
     }
 
@@ -85,7 +86,7 @@ public sealed class Scanner
                     Add("Suspicious", "Process", "Process metadata matches a broad tampering heuristic",
                         $"PID={p.Id}; Name={name}; Path={path}; Window={title}",
                         "The process name, path, or window title contains a term sometimes associated with modification tools. This is a weak lead: names and window titles are user-controlled and do not prove that the process interacted with Roblox.",
-                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.");
+                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.", indicatorType: "Cheat-related indicator");
                 }
             }
             catch (Exception ex) { _log($"Process enumeration limitation: {ex.GetType().Name}"); }
@@ -179,7 +180,7 @@ public sealed class Scanner
                         $"File={file}; Setting={n}",
                         "The setting name matched a broad keyword. Names alone do not establish the value, whether the setting is recognized, whether it is active, or whether it violates a game's rules.",
                         "Potential client behavior relevance is unknown without a current allowlist and game-specific testing.",
-                        confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.");
+                        confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.", indicatorType: "Cheat-related indicator");
             }
             catch (Exception ex) { _log($"Could not parse {file}: {ex.Message}"); }
         }
@@ -193,7 +194,7 @@ public sealed class Scanner
                     Add("Suspicious", "Roblox data file", "Potentially relevant file name",
                         $"Path={f}; SHA256={SafeHash(f)}",
                         "The filename matches a broad heuristic. File contents and provenance require manual validation; a filename alone is not proof of execution or cheating.",
-                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.");
+                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.", indicatorType: "Cheat-related indicator");
             }
         }
         catch (Exception ex) { _log($"Roblox directory scan limitation: {ex.Message}"); }
@@ -232,7 +233,7 @@ public sealed class Scanner
                         Add("Suspicious", "Registry", "Registry subkey matches broad heuristic",
                             $@"Hive={hive.Name}; Key={key}\{sub}",
                             "The subkey name resembles a modification-tool keyword. Registry names are easily changed and can produce false positives.",
-                            confidence: "Low", action: "Treat as a search lead only; inspect the associated application with the owner present.");
+                            confidence: "Low", action: "Treat as a search lead only; inspect the associated application with the owner present.", indicatorType: "Cheat-related indicator");
             }
             catch (Exception ex) { _log($"Registry read limitation: {ex.GetType().Name}"); }
         }
@@ -249,7 +250,7 @@ public sealed class Scanner
                     Add("Suspicious", "Named pipe", "Pipe name matches broad heuristic",
                         $"Pipe={name}",
                         "A named pipe name matches a broad keyword. Pipe names are not authenticated identities and do not establish that a cheat is active.",
-                        confidence: "Low", action: "Do not use this alone for a report or ban recommendation.");
+                        confidence: "Low", action: "Do not use this alone for a report or ban recommendation.", indicatorType: "Cheat-related indicator");
             }
         }
         catch (Exception ex) { _log($"Named-pipe enumeration unavailable: {ex.GetType().Name}"); }
