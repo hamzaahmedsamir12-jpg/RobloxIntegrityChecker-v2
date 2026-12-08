@@ -298,7 +298,7 @@
                     <StackPanel>
                         <Border Background="#D916263A" BorderBrush="#365474" BorderThickness="1" CornerRadius="15" Padding="21">
                             <StackPanel>
-                                <TextBlock Text="STORAGE & PRIVACY" Foreground="#80C2FF" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="STORAGE &amp; PRIVACY" Foreground="#80C2FF" FontSize="10" FontWeight="Bold"/>
                                 <TextBlock Text="Your data stays yours." FontSize="21" FontWeight="Bold" Margin="0,8,0,13"/>
                                 <CheckBox x:Name="AutoSaveCheck" Content="Automatically save completed inspections to local history" IsChecked="True" Foreground="#DCE7F7" Margin="0,5,0,12" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                                 <TextBlock Text="Reports and history remain on this computer unless you choose to export and share them. The app does not upload scan data." Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18"/>
