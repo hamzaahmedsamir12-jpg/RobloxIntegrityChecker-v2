@@ -1,0 +1,29 @@
+
+name: Build Roblox Integrity Checker v2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Windows Application
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build and publish
+        run: dotnet publish RobloxIntegrityChecker.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobloxIntegrityChecker-v2-Windows-x64
+          path: bin/Release/net8.0-windows/win-x64/publish/*.exe
+          if-no-files-found: error
