@@ -100,7 +100,6 @@
         <Border Grid.Column="0" Background="#D90D1727" BorderBrush="#293B56" BorderThickness="0,0,1,0">
             <DockPanel Margin="19,22">
                 <StackPanel DockPanel.Dock="Top">
-                    <RowDefinition/>
                     <Border Width="48" Height="48" CornerRadius="15" HorizontalAlignment="Left" BorderBrush="#527BA8" BorderThickness="1">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#245C9C"/><GradientStop Color="#173052" Offset="1"/></LinearGradientBrush></Border.Background>
                         <TextBlock Text="R" FontSize="28" FontWeight="Bold" Foreground="#A7D4FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
