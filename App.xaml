@@ -1,0 +1,10 @@
+<Application x:Class="RobloxIntegrityChecker.App"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ StartupUri="MainWindow.xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="PanelBrush" Color="#172033"/>
+  <SolidColorBrush x:Key="BackgroundBrush" Color="#0D1422"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#55B6FF"/>
+ </Application.Resources>
+</Application>
