@@ -1,8 +1,10 @@
-
 name: Build Roblox Integrity Checker v2
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - ui-redesign
 
 jobs:
   build:
