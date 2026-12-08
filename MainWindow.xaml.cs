@@ -14,6 +14,7 @@ namespace RobloxIntegrityChecker;
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<Finding> _items = new();
+    private readonly ObservableCollection<Finding> _cheatIndicators = new();
     private readonly ObservableCollection<HistoryEntry> _history = new();
     private readonly string _dataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
         _settingsPath = Path.Combine(_dataDirectory, "settings.json");
 
         FindingsGrid.ItemsSource = _items;
+        CheatDetectionGrid.ItemsSource = _cheatIndicators;
         HistoryList.ItemsSource = _history;
 
         Directory.CreateDirectory(_historyPath);
@@ -83,6 +85,7 @@ public partial class MainWindow : Window
         DashboardPage.Visibility = page == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
         ScannerPage.Visibility = page == "Scanner" ? Visibility.Visible : Visibility.Collapsed;
         FindingsPage.Visibility = page == "Findings" ? Visibility.Visible : Visibility.Collapsed;
+        CheatDetectionPage.Visibility = page == "CheatDetection" ? Visibility.Visible : Visibility.Collapsed;
         HistoryPage.Visibility = page == "History" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
@@ -91,6 +94,7 @@ public partial class MainWindow : Window
             "Dashboard" => "Overview",
             "Scanner" => "Scanner",
             "Findings" => "Investigation findings",
+            "CheatDetection" => "Cheat detection",
             "History" => "Scan history",
             _ => "Settings"
         };
@@ -100,6 +104,7 @@ public partial class MainWindow : Window
             "Dashboard" => "Your local Roblox integrity workspace",
             "Scanner" => "Run and monitor a transparent, read-only inspection",
             "Findings" => "Search and review every observation from the selected scan",
+            "CheatDetection" => "Review potential cheat-related matches from the scan",
             "History" => "Reopen previous inspections stored on this computer",
             _ => "Control local storage and understand inspection limitations"
         };
@@ -109,22 +114,26 @@ public partial class MainWindow : Window
         DashboardNav.Background = page == "Dashboard" ? selected : idle;
         ScannerNav.Background = page == "Scanner" ? selected : idle;
         FindingsNav.Background = page == "Findings" ? selected : idle;
+        CheatDetectionNav.Background = page == "CheatDetection" ? selected : idle;
         HistoryNav.Background = page == "History" ? selected : idle;
         SettingsNav.Background = page == "Settings" ? selected : idle;
 
         DashboardNav.Foreground = page == "Dashboard" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
         ScannerNav.Foreground = page == "Scanner" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
         FindingsNav.Foreground = page == "Findings" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
+        CheatDetectionNav.Foreground = page == "CheatDetection" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
         HistoryNav.Foreground = page == "History" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
         SettingsNav.Foreground = page == "Settings" ? Brushes.White : (Brush)new BrushConverter().ConvertFromString("#A8B9D2")!;
 
         if (page == "History") LoadHistory();
         if (page == "Findings") ApplyFindingFilter();
+        if (page == "CheatDetection") RefreshCheatIndicators();
     }
 
     private void DashboardNav_Click(object sender, RoutedEventArgs e) => Navigate("Dashboard");
     private void ScannerNav_Click(object sender, RoutedEventArgs e) => Navigate("Scanner");
     private void FindingsNav_Click(object sender, RoutedEventArgs e) => Navigate("Findings");
+    private void CheatDetectionNav_Click(object sender, RoutedEventArgs e) => Navigate("CheatDetection");
     private void HistoryNav_Click(object sender, RoutedEventArgs e) => Navigate("History");
     private void SettingsNav_Click(object sender, RoutedEventArgs e) => Navigate("Settings");
 
@@ -159,6 +168,7 @@ public partial class MainWindow : Window
             foreach (var finding in _lastReport.Findings)
                 _items.Add(finding);
 
+            RefreshCheatIndicators();
             UpdateCounts();
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = true;
 
@@ -172,7 +182,7 @@ public partial class MainWindow : Window
                 SaveReportToHistory(_lastReport);
 
             Log($"Inspection completed in {FormatDuration(_lastDuration)}. Review leads are not confirmed threats.");
-            Navigate("Findings");
+            Navigate("CheatDetection");
         }
         catch (Exception ex)
         {
@@ -201,6 +211,30 @@ public partial class MainWindow : Window
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
         DetectedCount.Text = _items.Count.ToString();
         FindingCountText.Text = $"{_items.Count} observations";
+        RefreshCheatIndicators();
+    }
+
+    private void RefreshCheatIndicators()
+    {
+        if (CheatDetectionGrid == null) return;
+        _cheatIndicators.Clear();
+        foreach (var finding in _items.Where(x => x.IndicatorType == "Cheat-related indicator"))
+            _cheatIndicators.Add(finding);
+        CheatIndicatorCount.Text = _cheatIndicators.Count.ToString();
+        if (_cheatIndicators.Count == 0)
+            CheatDetectionDetailsBox.Text = "No cheat-related keyword matches were recorded in the current scan. This does not prove that no cheats are present; the scanner has limited visibility and coverage.";
+    }
+
+    private void CheatDetectionGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CheatDetectionGrid.SelectedItem is not Finding f) return;
+        CheatDetectionDetailsBox.Text =
+            $"Indicator: {f.Title}{Environment.NewLine}" +
+            $"Source: {f.Category}{Environment.NewLine}" +
+            $"Confidence: {f.Confidence}{Environment.NewLine}{Environment.NewLine}" +
+            $"Evidence:{Environment.NewLine}{f.Evidence}{Environment.NewLine}{Environment.NewLine}" +
+            $"Why it matched:{Environment.NewLine}{f.Explanation}{Environment.NewLine}{Environment.NewLine}" +
+            $"Next step: {f.RecommendedAction}";
     }
 
     private void FindingsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -291,6 +325,7 @@ public partial class MainWindow : Window
         foreach (var finding in entry.Report.Findings)
             _items.Add(finding);
 
+        RefreshCheatIndicators();
         UpdateCounts();
         DashboardStatus.Text = $"Opened saved inspection from {entry.Report.FinishedAt:g}.";
         LastScanText.Text = entry.Report.FinishedAt.ToString("g");
