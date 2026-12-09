@@ -10,10 +10,18 @@ A read-only Windows desktop investigation aid for voluntary, owner-authorized ch
 - The bundled signature catalog is intentionally empty until independently verified entries, provenance, and verification dates are added. Therefore this build cannot yet produce verified-cheat detections. Zero matches must not be interpreted as a clean PC.
 - Never add a hash based only on a filename, an online claim, or an unverified report. Catalog entries need trusted provenance and independent validation.
 
+## Live review workflow
+
+- The app opens directly to the Cheat Review screen.
+- Start a full scan from that screen; findings appear as they are discovered instead of waiting for the entire scan to finish.
+- Cancel a scan, search the evidence, filter to review leads or verified file matches, and export JSON or TXT reports.
+- The scan uses focused filename/process/module indicators such as executor, exploit, cheat, aimbot, wallhack, autofarm, speedhack, flyhack, and noclip. These are broad clues only and can match harmless files.
+- An unsigned or third-party module is not a review lead by itself. A loaded module is listed as a lead only when its name or path matches a review keyword.
+
 ## What it checks
 
 - Roblox-named processes and visible process metadata.
-- Accessible module lists for Roblox-named processes.
+- Accessible module lists for Roblox-named processes, with name/path matching rather than treating every unsigned module as suspicious.
 - Roblox `ClientAppSettings.json` files and setting-name review leads.
 - Accessible file and folder metadata across ready local fixed drives.
 - Exact SHA-256 checks for executable candidates when the verified catalog contains entries.
