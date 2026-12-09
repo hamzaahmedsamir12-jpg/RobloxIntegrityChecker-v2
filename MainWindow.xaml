@@ -1,7 +1,7 @@
 <Window x:Class="RobloxIntegrityChecker.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Roblox Integrity Checker"
+        Title="Roblox Integrity Checker 3.0"
         Height="900" Width="1480" MinHeight="760" MinWidth="1120"
         Background="#080D18" Foreground="#EDF3FF"
         WindowStartupLocation="CenterScreen"
@@ -147,7 +147,7 @@
                             <TextBlock Text="LOCAL INSPECTION" Foreground="#81DDB8" FontSize="10" FontWeight="Bold"/>
                         </StackPanel>
                         <TextBlock Text="Read-only by design. No uploads, automatic accusations, or bans." Foreground="#8295AF" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="16"/>
-                        <TextBlock Text="VERSION 2.4  •  COMMUNITY TOOL" Foreground="#586D89" FontSize="8" Margin="0,15,0,0"/>
+                        <TextBlock Text="VERSION 3.0  •  COMMUNITY TOOL" Foreground="#586D89" FontSize="8" Margin="0,15,0,0"/>
                     </StackPanel>
                 </Border>
             </DockPanel>
@@ -261,6 +261,7 @@
                                     <Button x:Name="CancelScanButton" Content="■   CANCEL" Width="105" Height="45" Margin="9,3,0,3" Click="CancelScanButton_Click" IsEnabled="False"/>
                                     <Button x:Name="ExportJsonButton" Content="EXPORT JSON" Height="45" Margin="10,3,0,3" Click="ExportJson_Click" IsEnabled="False"/>
                                     <Button x:Name="ExportTextButton" Content="EXPORT TXT" Height="45" Margin="8,3,0,3" Click="ExportText_Click" IsEnabled="False"/>
+                                    <Button x:Name="ExportHtmlButton" Content="EXPORT HTML" Height="45" Margin="8,3,0,3" Click="ExportHtml_Click" IsEnabled="False"/>
                                 </WrapPanel>
                                 <Grid Margin="0,20,0,0">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -348,6 +349,7 @@
                             <Button x:Name="DetectionCancelButton" Content="CANCEL" Width="100" Height="40" Margin="8,3,0,3" Click="CancelScanButton_Click" IsEnabled="False"/>
                             <Button x:Name="DetectionExportJsonButton" Content="EXPORT JSON" Height="40" Margin="8,3,0,3" Click="ExportJson_Click" IsEnabled="False"/>
                             <Button x:Name="DetectionExportTextButton" Content="EXPORT TXT" Height="40" Margin="8,3,0,3" Click="ExportText_Click" IsEnabled="False"/>
+                            <Button x:Name="DetectionExportHtmlButton" Content="EXPORT HTML" Height="40" Margin="8,3,0,3" Click="ExportHtml_Click" IsEnabled="False"/>
                         </WrapPanel>
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
