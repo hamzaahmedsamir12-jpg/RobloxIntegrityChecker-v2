@@ -320,15 +320,11 @@ public sealed class Scanner
         return terms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase));
     }
 
-    // Read-only filename and folder metadata sweep across accessible fixed drives.
-    // Windows internals and protected system locations are intentionally excluded.
+    // Read-only executable hash scan. No names or folder labels are used as detections.
     private void ScanWholePcFileNames()
     {
-        int filesVisited = 0;
-        int matchesRecorded = 0;
         int inaccessibleFolders = 0;
-        const int maxDetailedMatches = 250;
-
+        int filesVisited = 0;
         string[] excludedDirectoryNames =
         [
             "Windows", "$Recycle.Bin", "System Volume Information", "Recovery",
@@ -338,8 +334,9 @@ public sealed class Scanner
         foreach (var drive in DriveInfo.GetDrives().Where(d =>
                      d.DriveType == DriveType.Fixed && d.IsReady))
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             _fixedDrivesInspected++;
-            _log($"Scanning accessible filenames on {drive.Name} (read-only).");
+            _log($"Checking executable hashes on {drive.Name}.");
             var pending = new Stack<string>();
             pending.Push(drive.RootDirectory.FullName);
 
@@ -357,39 +354,9 @@ public sealed class Scanner
                     {
                         _cancellationToken.ThrowIfCancellationRequested();
                         filesVisited++;
-                        CheckVerifiedSignature(file.FullName, "PC-wide executable candidate");
-                        string fileName = file.Name;
-                        string fileMatchedTerms = GetMatchedTerms(fileName);
-                        if (!string.IsNullOrWhiteSpace(fileMatchedTerms))
-                        {
-                            matchesRecorded++;
-                            if (matchesRecorded <= maxDetailedMatches)
-                            {
-                                string sha256 = SafeHash(file.FullName);
-                                string versionInfo = "Unavailable";
-                                string signatureInfo = "Not checked (non-executable file)";
-                                try
-                                {
-                                    var version = FileVersionInfo.GetVersionInfo(file.FullName);
-                                    versionInfo = $"Description={version.FileDescription}; Product={version.ProductName}; Company={version.CompanyName}; Version={version.FileVersion}";
-                                }
-                                catch (Exception ex) { versionInfo = $"Unavailable ({ex.GetType().Name})"; }
-
-                                if (file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
-                                    file.Extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
-                                    signatureInfo = GetSignatureDescription(file.FullName);
-
-                                Add("Suspicious", "PC-wide filename review", "Filename matches a broad review keyword",
-                                    $"Path={file.FullName}; Size={file.Length} bytes; Created={file.CreationTime:g}; Modified={file.LastWriteTime:g}; SHA256={sha256}; {versionInfo}; Certificate metadata={signatureInfo}",
-                                    "A filename contains a broad keyword sometimes associated with modification tools. The report now records a SHA-256 fingerprint and available file-version/certificate metadata to help a reviewer identify the exact file. These metadata fields do not establish that the file is a cheat, that it ran, or that it interacted with Roblox.",
-                                    confidence: "Low",
-                                    action: "Verify the SHA-256 against a trusted, current source and review the publisher and file origin with the computer owner. Do not delete or accuse based on a keyword match.",
-                                    indicatorType: "Review lead", sourcePath: file.FullName, matchedTerms: fileMatchedTerms, reviewPriority: "Low");
-                            }
-                        }
-
+                        CheckVerifiedSignature(file.FullName, "Full fixed-drive executable scan");
                         if (filesVisited % 5000 == 0)
-                            _progress(55, $"PC-wide metadata scan: {filesVisited:N0} files checked; {matchesRecorded:N0} filename matches");
+                            _progress(55, $"Checking verified file hashes: {filesVisited:N0} files visited");
                     }
 
                     foreach (var child in info.EnumerateDirectories())
@@ -399,25 +366,8 @@ public sealed class Scanner
                             continue;
                         try
                         {
-                            if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
-                                continue;
-
-                            string folderMatchedTerms = GetMatchedTerms(child.Name);
-                            if (!string.IsNullOrWhiteSpace(folderMatchedTerms))
-                            {
-                                matchesRecorded++;
-                                if (matchesRecorded <= maxDetailedMatches)
-                                {
-                                    Add("Suspicious", "PC-wide folder review", "Folder name matches a broad review keyword",
-                                        $"Path={child.FullName}; Created={child.CreationTime:g}; Modified={child.LastWriteTime:g}",
-                                        "A folder name contains a broad keyword sometimes associated with modification tools. Folder names are user-controlled and do not establish that the folder contains a cheat or that any program ran.",
-                                        confidence: "Low",
-                                        action: "Review the folder contents with the computer owner. Do not delete it based on its name alone.",
-                                        indicatorType: "Review lead", sourcePath: child.FullName, matchedTerms: folderMatchedTerms, reviewPriority: "Low");
-                                }
-                            }
-
-                            pending.Push(child.FullName);
+                            if ((child.Attributes & FileAttributes.ReparsePoint) == 0)
+                                pending.Push(child.FullName);
                         }
                         catch (UnauthorizedAccessException) { inaccessibleFolders++; }
                         catch (IOException) { inaccessibleFolders++; }
@@ -431,22 +381,12 @@ public sealed class Scanner
 
         _filesVisited = filesVisited;
         _inaccessibleFolders = inaccessibleFolders;
-        _keywordMatches = matchesRecorded;
-        _detailedMatchesOmitted = Math.Max(0, matchesRecorded - maxDetailedMatches);
-        _log($"PC-wide filename scan finished: {filesVisited:N0} files visited, {matchesRecorded:N0} keyword matches, {inaccessibleFolders:N0} inaccessible folders.");
-        if (matchesRecorded > maxDetailedMatches)
-            Add("Suspicious", "PC-wide filename review", "Additional filename matches omitted from detailed list",
-                $"{matchesRecorded - maxDetailedMatches} additional matches were found beyond the {maxDetailedMatches} detailed-result display limit.",
-                "The scanner limits detailed filename findings to keep reports manageable. The scan continued through accessible folders.",
-                confidence: "Informational",
-                action: "Narrow the search by reviewing the detailed results and manually inspecting relevant folders.",
-                indicatorType: "Review lead");
-
-        Add("Clean", "PC-wide scan coverage", "Accessible local fixed-drive filename scan completed",
-            $"Files visited={filesVisited:N0}; Keyword matches={matchesRecorded:N0}; Inaccessible folders={inaccessibleFolders:N0}; Protected OS/system folders excluded.",
-            "The scanner reviewed accessible file and folder metadata across ready local fixed drives. It did not inspect file contents, arbitrary memory, or protected Windows internals. Network drives and removable drives are not included.",
+        _log($"Exact-hash scan finished: {filesVisited:N0} files visited across {_fixedDrivesInspected} fixed drive(s); {inaccessibleFolders:N0} folders unavailable.");
+        Add("Clean", "Scan coverage", "Executable hash scan completed",
+            $"Files visited={filesVisited:N0}; Fixed drives={_fixedDrivesInspected}; Inaccessible folders={inaccessibleFolders:N0}",
+            "The scanner checked accessible files against the loaded verified SHA-256 catalog. Files that did not match are not reported as cheats. This does not prove every file or running process is clean.",
             confidence: "Informational",
-            action: "Treat filename matches as leads only. A clean filename scan cannot prove a computer is free of cheats.");
+            action: "Use the confirmed match count as the result. A zero count is not a guarantee that no cheat is present.");
     }
 
     private void ScanInstalledApplications()
