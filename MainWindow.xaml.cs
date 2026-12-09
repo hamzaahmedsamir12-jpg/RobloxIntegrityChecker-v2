@@ -618,6 +618,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool ConfirmExport(string format)
+    {
+        string message =
+            $"The {format} report may contain local file paths, file names, SHA-256 hashes, evidence details, and timestamps. " +
+            "The computer name is omitted, but these details can still be sensitive. Review the report before sharing.\n\nContinue with export?";
+
+        return MessageBox.Show(message, "Review report privacy", MessageBoxButton.YesNo,
+            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    }
+
     private void ExportJson_Click(object sender, RoutedEventArgs e)
     {
         if (_lastReport == null) return;
@@ -628,6 +638,11 @@ public partial class MainWindow : Window
             FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.json"
         };
         if (dialog.ShowDialog() != true) return;
+        if (!ConfirmExport("JSON"))
+        {
+            Log("JSON export cancelled by user.");
+            return;
+        }
 
         try
         {
@@ -652,6 +667,11 @@ public partial class MainWindow : Window
             FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.txt"
         };
         if (dialog.ShowDialog() != true) return;
+        if (!ConfirmExport("Text"))
+        {
+            Log("Text export cancelled by user.");
+            return;
+        }
 
         try
         {
@@ -663,6 +683,8 @@ public partial class MainWindow : Window
             builder.AppendLine($"Finished: {report.FinishedAt:O}");
             builder.AppendLine(report.Scope);
             builder.AppendLine($"Tool version: {report.ToolVersion}");
+            builder.AppendLine($"Confirmed cheat-file matches: {report.Findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType)):N0}");
+            builder.AppendLine($"Verified signatures loaded: {report.SignatureCatalogEntryCount:N0}");
             builder.AppendLine();
             builder.AppendLine("SCAN COVERAGE");
             builder.AppendLine($"Fixed drives inspected: {(report.ScanMode == "Full PC scan" ? report.FixedDrivesInspected.ToString() : "Not applicable to Roblox-focused scan")}");
@@ -713,6 +735,11 @@ public partial class MainWindow : Window
             FileName = $"RobloxInvestigation-{DateTime.Now:yyyyMMdd-HHmmss}.html"
         };
         if (dialog.ShowDialog() != true) return;
+        if (!ConfirmExport("HTML"))
+        {
+            Log("HTML export cancelled by user.");
+            return;
+        }
 
         try
         {
