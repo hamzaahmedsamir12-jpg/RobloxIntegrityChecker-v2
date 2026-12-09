@@ -322,7 +322,7 @@ public partial class MainWindow : Window
         int selectedFilter = CheatFilterCombo?.SelectedIndex ?? 0;
         var matches = _cheatIndicators.Where(f =>
             (selectedFilter == 0 ||
-             (selectedFilter == 1 && f.IndicatorType == "Verified cheat signature")) &&
+             (selectedFilter == 1 && DetectionPolicy.IsConfirmedCheat(f.Severity, f.IndicatorType))) &&
             (string.IsNullOrWhiteSpace(query) ||
              $"{f.Title} {f.Category} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
