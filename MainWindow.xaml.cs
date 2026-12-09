@@ -112,7 +112,7 @@ public partial class MainWindow : Window
             _ => "Control local storage and understand inspection limitations"
         };
 
-        var selected = (Brush)FindResource("Panel2");
+        var selected = (Brush)FindResource("Panel");
         var idle = Brushes.Transparent;
         DashboardNav.Background = page == "Dashboard" ? selected : idle;
         ScannerNav.Background = page == "Scanner" ? selected : idle;
