@@ -15,7 +15,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         FindingsGrid.ItemsSource = _items;
         FindingsGrid.SelectionChanged += (_, _) => ShowSelected();
-        Log("Application ready. Standard user permissions are sufficient for the supported read-only checks.");
+        Log("Application ready — version 3 conservative inspection engine.");
         Log("Important: a clean result does not prove a client is unmodified. Findings are leads, not proof of cheating.");
     }
 
@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         ScanButton.IsEnabled = false;
         ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = false;
         _items.Clear(); DetailsBox.Clear(); ScanProgress.Value = 0;
-        var scanner = new Scanner(Log, (v, s) => Dispatcher.Invoke(() =>
+        var scanner = new ScannerV3(Log, (v, s) => Dispatcher.Invoke(() =>
         { ScanProgress.Value = v; ProgressText.Text = $"{v}%"; StatusText.Text = s; }));
         try
         {
@@ -60,7 +60,7 @@ public partial class MainWindow : Window
     {
         CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
-        DetectedCount.Text = "—";
+        DetectedCount.Text = "0";
     }
 
     private void ShowSelected()
