@@ -38,6 +38,10 @@ internal static class VerifiedCheatSignatureCatalog
         signature = Entries.FirstOrDefault(entry =>
             entry.Sha256.Length == 64 &&
             entry.Sha256.All(Uri.IsHexDigit) &&
+            !string.IsNullOrWhiteSpace(entry.Name) &&
+            !string.IsNullOrWhiteSpace(entry.Source) &&
+            !string.IsNullOrWhiteSpace(entry.Reference) &&
+            DateOnly.TryParse(entry.VerifiedOn, out _) &&
             string.Equals(entry.Sha256, sha256, StringComparison.OrdinalIgnoreCase))!;
         return signature is not null;
     }
