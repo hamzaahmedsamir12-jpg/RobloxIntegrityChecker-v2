@@ -12,9 +12,26 @@ public sealed class Scanner
     private readonly Action<int, string> _progress;
     private readonly List<Finding> _findings = new();
 
-    // Deliberately broad heuristics, not a blacklist of specific exploit products.
+    // Broad heuristics for names/paths. Deliberately not a product blacklist.
     private static readonly string[] SuspiciousTerms =
         ["executor", "inject", "exploit", "cheat", "script-hub", "lua-mod", "unlocker"];
+
+    // Narrowed: only terms that plausibly describe a cheat capability, not
+    // general rendering/physics/perf flags that appear in legitimate configs.
+    private static readonly string[] AdvantageFlagTerms =
+        ["teleport", "noclip", "no_clip", "hitbox", "fly"];
+
+    // Paths where unsigned modules are routine and not a useful signal.
+    private static readonly string[] KnownGoodModuleDirs =
+    [
+        Environment.GetFolderPath(Environment.SpecialFolder.System),
+        Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox")
+    ];
+
+    private const int MaxTopLevelFiles = 2000;
 
     public Scanner(Action<string> log, Action<int, string> progress)
     {
@@ -110,16 +127,32 @@ public sealed class Scanner
                         string path = m.FileName ?? "";
                         if (string.IsNullOrWhiteSpace(path)) continue;
                         var signature = GetSignatureDescription(path);
-                        if (signature.StartsWith("Unsigned", StringComparison.OrdinalIgnoreCase))
-                            Add("Suspicious", "Loaded module", "Module signature unavailable",
-                                $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                "Windows could not provide a usable Authenticode signer for this module. This can occur for legitimate components; signature absence alone is weak evidence.",
-                                confidence: "Low", action: "Ask the owner about the software, then verify file origin and signature using trusted Windows tools.");
+
+                        if (signature.StartsWith("Unsigned", StringComparison.OrdinalIgnoreCase) ||
+                            signature.StartsWith("Signed but untrusted", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (IsInKnownGoodDir(path))
+                            {
+                                Add("Clean", "Loaded module", "Unsigned module in a routine system/install path",
+                                    $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
+                                    "An unsigned (or untrusted-chain) module is loaded from a path where unsigned components are common. This is informational; it is not evidence of tampering.",
+                                    confidence: "Informational", action: "No action based on this observation alone.");
+                            }
+                            else
+                            {
+                                Add("Suspicious", "Loaded module", "Unsigned/untrusted module outside routine paths",
+                                    $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
+                                    "Windows could not validate a trusted Authenticode chain for this module, and its path is outside the usual system/install directories. This can still be legitimate, but it is a stronger lead than signature absence alone.",
+                                    confidence: "Low", action: "Ask the owner about the software, verify file origin, and confirm the signature with trusted Windows tools.");
+                            }
+                        }
                         else if (signature.StartsWith("Signed by non-Microsoft/Roblox publisher", StringComparison.OrdinalIgnoreCase))
+                        {
                             Add("Clean", "Loaded module", "Third-party signed module observed",
                                 $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
                                 "A third-party signed module is visible in the Roblox process. Overlays, accessibility tools, capture software, and drivers commonly use legitimate modules.",
                                 confidence: "Informational", action: "No action based on this observation alone.");
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -132,18 +165,46 @@ public sealed class Scanner
         }
     }
 
+    private static bool IsInKnownGoodDir(string path)
+    {
+        foreach (var dir in KnownGoodModuleDirs)
+        {
+            if (string.IsNullOrEmpty(dir)) continue;
+            if (path.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     private static string GetSignatureDescription(string path)
     {
         try
         {
-            var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+
+            using var chain = new X509Chain();
+            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+            chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
+            bool trusted = chain.Build(cert);
+
             string subject = cert.GetNameInfo(X509NameType.SimpleName, false);
-            if (subject.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ||
-                subject.Contains("Roblox", StringComparison.OrdinalIgnoreCase))
-                return $"Trusted-name publisher: {subject} (certificate presence only)";
-            return $"Signed by non-Microsoft/Roblox publisher: {subject} (chain not fully validated)";
+            bool nameLooksTrusted = subject.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ||
+                                    subject.Contains("Roblox", StringComparison.OrdinalIgnoreCase);
+
+            if (!trusted)
+                return $"Signed but untrusted chain: {subject} (chain status: {DescribeChainStatus(chain)})";
+
+            if (nameLooksTrusted)
+                return $"Trusted publisher: {subject} (chain validated)";
+            return $"Signed by non-Microsoft/Roblox publisher: {subject} (chain validated)";
         }
         catch { return "Unsigned or signature unavailable"; }
+    }
+
+    private static string DescribeChainStatus(X509Chain chain)
+    {
+        if (chain.ChainStatus.Length == 0) return "none";
+        return string.Join(",", chain.ChainStatus.Select(s => s.Status.ToString()).Distinct());
     }
 
     private void ScanRobloxFiles()
@@ -177,7 +238,7 @@ public sealed class Scanner
                 foreach (string n in names.Where(IsAdvantageLikeFlag).Take(20))
                     Add("Suspicious", "FastFlag review", "Setting name warrants manual review",
                         $"File={file}; Setting={n}",
-                        "The setting name matched a broad keyword. Names alone do not establish the value, whether the setting is recognized, whether it is active, or whether it violates a game's rules.",
+                        "The setting name matched a narrow keyword that plausibly describes a cheat capability. The name alone does not establish the value, whether the setting is recognized, whether it is active, or whether it violates a game's rules.",
                         "Potential client behavior relevance is unknown without a current allowlist and game-specific testing.",
                         confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.");
             }
@@ -186,8 +247,18 @@ public sealed class Scanner
 
         try
         {
-            foreach (string f in Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly).Take(2000))
+            int seen = 0;
+            foreach (string f in Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly).Take(MaxTopLevelFiles + 1))
             {
+                if (++seen > MaxTopLevelFiles)
+                {
+                    Add("Suspicious", "Scan coverage", "Roblox data directory scan was truncated",
+                        $"Path={root}; Limit={MaxTopLevelFiles}",
+                        "The top-level Roblox data directory contained more files than the scan cap, so some filenames were not inspected. This is a coverage limitation, not evidence of cheating.",
+                        confidence: "Informational", action: "If complete coverage matters, review the remaining files manually with the owner.");
+                    break;
+                }
+
                 string n = Path.GetFileName(f);
                 if (SuspiciousTerms.Any(t => n.Contains(t, StringComparison.OrdinalIgnoreCase)))
                     Add("Suspicious", "Roblox data file", "Potentially relevant file name",
@@ -207,11 +278,8 @@ public sealed class Scanner
             foreach (var x in e.EnumerateArray()) WalkJson(x, names);
     }
 
-    private static bool IsAdvantageLikeFlag(string s)
-    {
-        string[] terms = ["teleport", "speed", "fly", "hitbox", "noclip", "no_clip", "camera", "fps", "visual", "render", "physics"];
-        return terms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase));
-    }
+    private static bool IsAdvantageLikeFlag(string s) =>
+        AdvantageFlagTerms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase));
 
     private void ScanRegistry()
     {
@@ -251,6 +319,10 @@ public sealed class Scanner
                         "A named pipe name matches a broad keyword. Pipe names are not authenticated identities and do not establish that a cheat is active.",
                         confidence: "Low", action: "Do not use this alone for a report or ban recommendation.");
             }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _log("Named-pipe enumeration skipped: this check may require elevation on some systems.");
         }
         catch (Exception ex) { _log($"Named-pipe enumeration unavailable: {ex.GetType().Name}"); }
     }
