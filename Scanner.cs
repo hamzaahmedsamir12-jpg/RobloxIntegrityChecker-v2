@@ -158,18 +158,27 @@ public sealed class Scanner
                     {
                         string path = m.FileName ?? "";
                         if (string.IsNullOrWhiteSpace(path)) continue;
-                        CheckVerifiedSignature(path, $"Loaded Roblox module {m.ModuleName}");
-                        var signature = GetSignatureDescription(path);
-                        if (signature.StartsWith("Unsigned", StringComparison.OrdinalIgnoreCase))
-                            Add("Suspicious", "Loaded module", "Module signature unavailable",
-                                $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                "Windows could not provide a usable Authenticode signer for this module. This can occur for legitimate components; signature absence alone is weak evidence.",
-                                confidence: "Low", action: "Ask the owner about the software, then verify file origin and signature using trusted Windows tools.");
-                        else if (signature.StartsWith("Signed by non-Microsoft/Roblox publisher", StringComparison.OrdinalIgnoreCase))
-                            Add("Clean", "Loaded module", "Third-party signed module observed",
-                                $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                "A third-party signed module is visible in the Roblox process. Overlays, accessibility tools, capture software, and drivers commonly use legitimate modules.",
-                                confidence: "Informational", action: "No action based on this observation alone.");
+                        string moduleName = m.ModuleName ?? Path.GetFileName(path);
+                        CheckVerifiedSignature(path, $"Loaded Roblox module {moduleName}");
+
+                        string moduleDescription = $"{moduleName} {Path.GetFileName(path)} {Path.GetDirectoryName(path)}";
+                        string[] matchedTerms = SuspiciousTerms
+                            .Where(term => moduleDescription.Contains(term, StringComparison.OrdinalIgnoreCase))
+                            .ToArray();
+
+                        // An unsigned or third-party module is common in overlays, capture tools,
+                        // accessibility software, and drivers. Only a specific name/path match
+                        // becomes a review lead; signature absence alone is not suspicious.
+                        if (matchedTerms.Length > 0)
+                        {
+                            string signature = GetSignatureDescription(path);
+                            Add("Suspicious", "Loaded Roblox module", "Loaded module name/path matches a review keyword",
+                                $"PID={p.Id}; Module={moduleName}; Path={path}; Matched terms={string.Join(", ", matchedTerms)}; Certificate metadata={signature}",
+                                "A module visible in the Roblox process has a name or path containing a review keyword. This is stronger context than a standalone filename on disk, but names remain user-controlled and do not prove the module altered gameplay. Certificate metadata is descriptive, not full trust validation.",
+                                confidence: "Review required",
+                                action: "Record the exact path and SHA-256 when available, then ask the computer owner to explain the module and have moderators review it. Do not delete or accuse based on this match alone.",
+                                indicatorType: "Review lead");
+                        }
                     }
                 }
                 catch (Exception ex)
