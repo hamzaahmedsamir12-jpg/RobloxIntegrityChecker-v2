@@ -9,7 +9,11 @@ var cases = new (string Name, bool Expected, bool Actual)[]
     ("ordinary render setting is not a review match", false, IndicatorRules.HasReviewSettingName("DFIntRenderQuality")),
     ("speedhack setting name is a review lead", true, IndicatorRules.HasReviewSettingName("SpeedHackEnabled")),
     ("ordinary camera setting is not automatically suspicious", false, IndicatorRules.HasReviewSettingName("CameraMode")),
-    ("null setting is safe", false, IndicatorRules.HasReviewSettingName(null))
+    ("null setting is safe", false, IndicatorRules.HasReviewSettingName(null)),
+    ("executor-like file name is a review lead", true, IndicatorRules.HasFileReviewName("sample-executor.dll")),
+    ("ordinary Roblox file name is not a review lead", false, IndicatorRules.HasFileReviewName("RobloxPlayerBeta.exe")),
+    ("file keyword matching ignores case", true, IndicatorRules.HasFileReviewName("INJECTOR.DAT")),
+    ("empty file name is safe", false, IndicatorRules.HasFileReviewName(""))
 };
 
 int failures = 0;
