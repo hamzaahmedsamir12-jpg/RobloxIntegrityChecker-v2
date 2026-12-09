@@ -159,7 +159,7 @@ public partial class MainWindow : Window
         DetectionExportHtmlButton.IsEnabled = false;
         _items.Clear();
         DetailsBox.Clear();
-        CheatDetectionDetailsBox.Text = "Scanning… findings will appear here as they are discovered.";
+        CheatDetectionDetailsBox.Text = "Scanning for exact matches to verified cheat-file signatures…";
         ScanProgress.Value = 0;
         ProgressText.Text = "0%";
         StatusText.Text = "Preparing read-only inspection…";
@@ -197,15 +197,15 @@ public partial class MainWindow : Window
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = ExportHtmlButton.IsEnabled = true;
             DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = DetectionExportHtmlButton.IsEnabled = true;
 
-            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — {confirmedMatches:N0} confirmed cheat match(es).";
             int confirmedMatches = _lastReport.Findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType));
+            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — {confirmedMatches:N0} confirmed cheat match(es).";
             DetectionStatusText.Text = $"{confirmedMatches:N0} confirmed cheat match(es). " +
                 (_lastReport.SignatureCatalogEntryCount == 0
                     ? "No verified signature catalog is loaded."
                     : "Only exact verified file hashes count.");
             DetectionProgressBar.Value = 100;
             DetectionProgressText.Text = "100%";
-            DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
+            DashboardStatus.Text = $"Last scan completed {_lastReport.FinishedAt:g}. {confirmedMatches:N0} confirmed cheat match(es).";
             LastScanText.Text = _lastReport.FinishedAt.ToString("g");
             ScanDurationText.Text = FormatDuration(_lastDuration);
             LatestActivityText.Text = DashboardStatus.Text;
@@ -213,7 +213,7 @@ public partial class MainWindow : Window
             if (_autoSave)
                 SaveReportToHistory(_lastReport);
 
-            Log($"Inspection completed in {FormatDuration(_lastDuration)}. Review leads are not confirmed threats.");
+            Log($"Inspection completed in {FormatDuration(_lastDuration)}. {confirmedMatches:N0} confirmed cheat match(es).");
             Navigate("CheatDetection");
         }
         catch (OperationCanceledException)
