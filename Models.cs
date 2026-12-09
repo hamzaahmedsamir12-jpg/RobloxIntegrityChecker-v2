@@ -8,6 +8,8 @@ public sealed class Finding
     public string ReviewPriority { get; set; } = "Low";
     public string SourcePath { get; set; } = "";
     public string MatchedTerms { get; set; } = "";
+    // Stable identity for comparing the same observation across scans.
+    public string EvidenceKey { get; set; } = "";
     public string Category { get; set; } = "";
     public string Title { get; set; } = "";
     public string Evidence { get; set; } = "";
