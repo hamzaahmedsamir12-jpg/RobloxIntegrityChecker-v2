@@ -197,10 +197,12 @@ public partial class MainWindow : Window
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = ExportHtmlButton.IsEnabled = true;
             DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = DetectionExportHtmlButton.IsEnabled = true;
 
-            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
-            DetectionStatusText.Text = _lastReport.ScanMode == "Full PC scan"
-                ? $"{_lastReport.Findings.Count:N0} observations · {_lastReport.FilesVisited:N0} filenames visited · {_lastReport.InaccessibleFolders:N0} inaccessible folders."
-                : $"{_lastReport.Findings.Count:N0} observations · Roblox-focused checks completed.";
+            StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — {confirmedMatches:N0} confirmed cheat match(es).";
+            int confirmedMatches = _lastReport.Findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType));
+            DetectionStatusText.Text = $"{confirmedMatches:N0} confirmed cheat match(es). " +
+                (_lastReport.SignatureCatalogEntryCount == 0
+                    ? "No verified signature catalog is loaded."
+                    : "Only exact verified file hashes count.");
             DetectionProgressBar.Value = 100;
             DetectionProgressText.Text = "100%";
             DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
@@ -265,22 +267,23 @@ public partial class MainWindow : Window
         if (CatalogStatusText == null) return;
         int count = VerifiedCheatSignatureCatalog.Count;
         CatalogStatusText.Text = count == 0
-            ? "Verified hash catalog: 0 entries. Exact-hash verification is unavailable in this build; matches will remain review leads."
-            : $"Verified hash catalog: {count:N0} independently documented signature(s) loaded.";
+            ? "No verified cheat signatures are loaded. This build will show 0 confirmed matches until trusted signatures are added."
+            : $"{count:N0} verified cheat file signature(s) loaded.";
+        VerifiedCheatCount.Text = count.ToString("N0");
     }
 
     private void UpdateCounts()
     {
-        // These are counts of recorded observations, not files scanned or confirmed malware.
-        CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
-        SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
-        DetectedCount.Text = _items.Count.ToString();
-        FindingCountText.Text = $"{_items.Count} observations";
+        int confirmed = _items.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType));
+        CleanCount.Text = confirmed.ToString("N0");
+        SuspiciousCount.Text = "0";
+        DetectedCount.Text = _items.Count.ToString("N0");
+        FindingCountText.Text = $"{confirmed:N0} confirmed cheat match(es)";
         RefreshCheatIndicators();
     }
 
     private static bool IsDetectionPageItem(Finding finding) =>
-        finding.IndicatorType is "Review lead" or "Verified cheat signature" or "Cheat-related indicator";
+        DetectionPolicy.IsConfirmedCheat(finding.Severity, finding.IndicatorType);
 
     private void RefreshCheatIndicators()
     {
@@ -291,8 +294,7 @@ public partial class MainWindow : Window
                      .OrderBy(f => f.ReviewPriority == "Exact match" ? 0 : f.ReviewPriority == "Elevated" ? 1 : f.ReviewPriority == "Medium" ? 2 : 3)
                      .ThenByDescending(f => f.Timestamp))
             _cheatIndicators.Add(finding);
-        CheatIndicatorCount.Text = _cheatIndicators.Count(x => x.IndicatorType is "Review lead" or "Cheat-related indicator").ToString();
-        VerifiedCheatCount.Text = _cheatIndicators.Count(x => x.IndicatorType == "Verified cheat signature").ToString();
+        CheatIndicatorCount.Text = _cheatIndicators.Count.ToString("N0");
         ApplyCheatFilter();
 
         // Keep the user's selection during live updates; otherwise open the highest-priority result.
@@ -302,7 +304,9 @@ public partial class MainWindow : Window
             CheatDetectionGrid.SelectedIndex = 0;
 
         if (_cheatIndicators.Count == 0)
-            CheatDetectionDetailsBox.Text = "No review leads or verified signature matches were recorded. This does not prove the PC is clean.";
+            CheatDetectionDetailsBox.Text = VerifiedCheatSignatureCatalog.Count == 0
+                ? "0 confirmed cheats found. No verified signatures are loaded in this build, so this is not a full clean result. Unverified flags are ignored."
+                : "0 confirmed cheats found. No exact match to the loaded verified signatures was found in the checked locations.";
         else if (CheatDetectionGrid.SelectedItem == null)
             CheatDetectionDetailsBox.Text = "Select an indicator to inspect its evidence, why it matched, confidence level, and suggested next step.";
     }
@@ -318,8 +322,7 @@ public partial class MainWindow : Window
         int selectedFilter = CheatFilterCombo?.SelectedIndex ?? 0;
         var matches = _cheatIndicators.Where(f =>
             (selectedFilter == 0 ||
-             (selectedFilter == 1 && f.IndicatorType == "Review lead") ||
-             (selectedFilter == 2 && f.IndicatorType == "Verified cheat signature")) &&
+             (selectedFilter == 1 && f.IndicatorType == "Verified cheat signature")) &&
             (string.IsNullOrWhiteSpace(query) ||
              $"{f.Title} {f.Category} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -331,8 +334,8 @@ public partial class MainWindow : Window
     {
         if (CheatDetectionGrid.SelectedItem is not Finding f) return;
         CheatDetectionDetailsBox.Text =
-            $"Result type: {f.IndicatorType}{Environment.NewLine}" +
-            $"Review priority: {f.ReviewPriority}{Environment.NewLine}" +
+            $"Result: CONFIRMED CHEAT FILE MATCH{Environment.NewLine}" +
+            $"Match type: Exact SHA-256 hash{Environment.NewLine}" +
             $"Indicator: {f.Title}{Environment.NewLine}" +
             $"Source: {f.Category}{Environment.NewLine}" +
             $"Matched terms: {(string.IsNullOrWhiteSpace(f.MatchedTerms) ? "Not applicable" : f.MatchedTerms)}{Environment.NewLine}" +
@@ -491,11 +494,11 @@ public partial class MainWindow : Window
         var summary = new StringBuilder();
         summary.AppendLine($"NEWER REPORT  {newer.FinishedAt:g}");
         summary.AppendLine($"Observations: {newer.Findings.Count} ({change} vs previous)");
-        summary.AppendLine($"Cheat-related keyword matches: {newer.Findings.Count(x => IsDetectionPageItem(x))}");
+        summary.AppendLine($"Confirmed cheat matches: {newer.Findings.Count(x => IsDetectionPageItem(x))}");
         summary.AppendLine();
         summary.AppendLine($"PREVIOUS REPORT  {older.FinishedAt:g}");
         summary.AppendLine($"Observations: {older.Findings.Count}");
-        summary.AppendLine($"Cheat-related keyword matches: {older.Findings.Count(x => IsDetectionPageItem(x))}");
+        summary.AppendLine($"Confirmed cheat matches: {older.Findings.Count(x => IsDetectionPageItem(x))}");
         summary.AppendLine();
         summary.AppendLine($"Newly observed evidence items ({newlyObserved.Count} shown):");
         summary.AppendLine(newlyObserved.Count == 0 ? "None." : string.Join(Environment.NewLine, newlyObserved));
@@ -504,7 +507,7 @@ public partial class MainWindow : Window
         summary.AppendLine(noLongerObserved.Count == 0 ? "None." : string.Join(Environment.NewLine, noLongerObserved));
         summary.AppendLine();
         summary.AppendLine("Items are matched using stable evidence fingerprints (with a compatibility fallback for older reports). A missing item only means it was not observed in the newer scan; it does not prove deletion or removal.");
-        summary.AppendLine("Keyword matches are review leads, not proof of cheating.");
+        summary.AppendLine("Only exact matches to the verified signature catalog are counted as confirmed cheat files.");
         MessageBox.Show(summary.ToString(), "Latest scan comparison", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
