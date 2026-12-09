@@ -1,5 +1,14 @@
 namespace RobloxIntegrityChecker;
 
+internal static class DetectionPolicy
+{
+    public static bool IsConfirmedCheat(string severity, string indicatorType) =>
+        severity == "Detected" && indicatorType == "Verified cheat signature";
+
+    public static bool ShouldRecord(string severity, string indicatorType) =>
+        severity == "Clean" || IsConfirmedCheat(severity, indicatorType);
+}
+
 public sealed class Finding
 {
     public DateTime Timestamp { get; set; } = DateTime.Now;
