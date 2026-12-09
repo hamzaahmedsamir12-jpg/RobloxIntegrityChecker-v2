@@ -380,8 +380,7 @@ public partial class MainWindow : Window
         var matches = _items.Where(f =>
             (selectedFilter == 0 ||
              (selectedFilter == 1 && f.IndicatorType == "Verified cheat signature") ||
-             (selectedFilter == 2 && f.Severity == "Suspicious" && f.IndicatorType != "Verified cheat signature") ||
-             (selectedFilter == 3 && f.Severity == "Clean")) &&
+             (selectedFilter == 2 && f.Severity == "Clean")) &&
             (string.IsNullOrWhiteSpace(query) ||
              $"{f.Severity} {f.Category} {f.Title} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -423,7 +422,7 @@ public partial class MainWindow : Window
                         FilePath = file,
                         Report = report,
                         Title = report.FinishedAt.ToString("dddd, MMM d yyyy  •  HH:mm"),
-                        Summary = $"{report.Findings.Count} observations  •  {report.Findings.Count(x => IsDetectionPageItem(x))} keyword matches  •  {Path.GetFileName(file)}"
+                        Summary = $"{report.Findings.Count} observations  •  {report.Findings.Count(x => IsDetectionPageItem(x))} confirmed cheat matches  •  {Path.GetFileName(file)}"
                     });
                 }
             }
