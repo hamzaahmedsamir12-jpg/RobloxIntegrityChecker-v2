@@ -34,7 +34,7 @@ public sealed class ScanReport
     public DateTime FinishedAt { get; set; }
     public string Host { get; set; } = Environment.MachineName;
     public string Scope { get; set; } = "Read-only strict inspection. Only exact SHA-256 matches against independently verified cheat-file signatures count as confirmed detections.";
-    public string ToolVersion { get; set; } = "4.0";
+    public string ToolVersion { get; set; } = "5.0";
     public string SignatureCatalogVersion { get; set; } = "not loaded";
     public string ScanMode { get; set; } = "Full PC scan";
     public int SignatureCatalogEntryCount { get; set; }
