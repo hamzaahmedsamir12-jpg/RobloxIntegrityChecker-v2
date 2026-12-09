@@ -138,77 +138,23 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Margin="0,12,0,0">
-
-                    <TextBlock Text="WORKSPACE"
-                               Foreground="#647993"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Margin="5,0,0,12"/>
-
-                    <Border Background="#19345A"
-                            CornerRadius="7"
-                            Padding="12"
-                            Margin="0,0,0,5">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="◈"
-                                       Foreground="#65A9FF"
-                                       FontSize="17"
-                                       Margin="0,0,12,0"/>
-                            <TextBlock Text="Dashboard"
-                                       Foreground="#FFFFFF"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Padding="12" Margin="0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⌕"
-                                       Foreground="#8499B5"
-                                       FontSize="18"
-                                       Margin="0,0,12,0"/>
-                            <TextBlock Text="Scanner"
-                                       Foreground="#A9B9D0"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Padding="12" Margin="0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="▤"
-                                       Foreground="#8499B5"
-                                       FontSize="16"
-                                       Margin="0,0,12,0"/>
-                            <TextBlock Text="Findings"
-                                       Foreground="#A9B9D0"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Padding="12" Margin="0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="◷"
-                                       Foreground="#8499B5"
-                                       FontSize="17"
-                                       Margin="0,0,12,0"/>
-                            <TextBlock Text="Investigation history"
-                                       Foreground="#A9B9D0"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Padding="12" Margin="0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙"
-                                       Foreground="#8499B5"
-                                       FontSize="16"
-                                       Margin="0,0,12,0"/>
-                            <TextBlock Text="Settings"
-                                       Foreground="#A9B9D0"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
+                    <TextBlock Text="WORKSPACE" Foreground="#647993" FontSize="10"
+                               FontWeight="Bold" Margin="5,0,0,12"/>
+                    <Button x:Name="DashboardNavButton" Content="◈   Dashboard"
+                            HorizontalContentAlignment="Left" Margin="0,0,0,5"
+                            Background="#19345A" Click="DashboardNav_Click"/>
+                    <Button x:Name="ScannerNavButton" Content="⌕   Scanner"
+                            HorizontalContentAlignment="Left" Margin="0,2"
+                            Click="ScannerNav_Click"/>
+                    <Button x:Name="FindingsNavButton" Content="▤   Findings"
+                            HorizontalContentAlignment="Left" Margin="0,2"
+                            Click="FindingsNav_Click"/>
+                    <Button x:Name="HistoryNavButton" Content="◷   Investigation history"
+                            HorizontalContentAlignment="Left" Margin="0,2"
+                            Click="HistoryNav_Click"/>
+                    <Button x:Name="SettingsNavButton" Content="⚙   Settings"
+                            HorizontalContentAlignment="Left" Margin="0,2"
+                            Click="SettingsNav_Click"/>
                 </StackPanel>
 
                 <StackPanel Grid.Row="4">
@@ -256,7 +202,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel>
-                    <TextBlock Text="Security Overview"
+                    <TextBlock x:Name="PageTitle" Text="Security Overview"
                                FontSize="27"
                                FontWeight="Bold"/>
 
