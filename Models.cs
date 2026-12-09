@@ -4,7 +4,7 @@ public sealed class Finding
 {
     public DateTime Timestamp { get; set; } = DateTime.Now;
     public string Severity { get; set; } = "Suspicious";
-    public string IndicatorType { get; set; } = "Review lead";
+    public string IndicatorType { get; set; } = "Observation";
     public string Category { get; set; } = "";
     public string Title { get; set; } = "";
     public string Evidence { get; set; } = "";
