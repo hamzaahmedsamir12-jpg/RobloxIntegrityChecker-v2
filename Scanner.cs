@@ -11,36 +11,47 @@ public sealed class Scanner
     private readonly Action<string> _log;
     private readonly Action<int, string> _progress;
     private readonly List<Finding> _findings = new();
+    private CancellationToken _cancellationToken;
 
-    // Deliberately broad heuristics, not a blacklist of specific exploit products.
+    // Keep the keyword set focused: generic terms such as "inject" and "unlocker"
+    // create too many unrelated matches in ordinary developer and utility software.
     private static readonly string[] SuspiciousTerms =
-        ["executor", "inject", "exploit", "cheat", "script-hub", "lua-mod", "unlocker"];
+        ["executor", "exploit", "cheat", "script-hub", "lua-mod"];
 
     public Scanner(Action<string> log, Action<int, string> progress)
     {
         _log = log; _progress = progress;
     }
 
-    public async Task<ScanReport> RunAsync()
+    public async Task<ScanReport> RunAsync(CancellationToken cancellationToken = default)
     {
+        _cancellationToken = cancellationToken;
+        _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
         var report = new ScanReport { StartedAt = DateTime.Now };
         await Task.Run(() =>
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             _log("Starting read-only inspection.");
             ScanProcesses();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(25, "Inspecting Roblox process modules");
             ScanRobloxModules();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(48, "Inspecting Roblox client files and FastFlag overrides");
             ScanRobloxFiles();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(55, "Scanning accessible folders across local fixed drives");
             ScanWholePcFileNames();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(76, "Reviewing installed applications and startup entries");
             ScanInstalledApplications();
             ScanStartupEntries();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(88, "Inspecting registry and named-pipe indicators");
             ScanRegistry();
             ScanNamedPipes();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(96, "Finalizing evidence");
         });
         report.FinishedAt = DateTime.Now;
@@ -68,6 +79,7 @@ public sealed class Scanner
         int robloxCount = 0;
         foreach (var p in Process.GetProcesses())
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 string name = p.ProcessName;
@@ -105,6 +117,7 @@ public sealed class Scanner
     {
         foreach (var p in Process.GetProcesses().Where(x => x.ProcessName.Contains("Roblox", StringComparison.OrdinalIgnoreCase)))
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             using (p)
             {
                 _log($"Inspecting accessible module list for PID {p.Id}.");
@@ -168,6 +181,7 @@ public sealed class Scanner
 
         foreach (string file in candidates)
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 string json = File.ReadAllText(file);
@@ -242,6 +256,7 @@ public sealed class Scanner
 
             while (pending.Count > 0)
             {
+                _cancellationToken.ThrowIfCancellationRequested();
                 string directory = pending.Pop();
                 try
                 {
@@ -251,6 +266,7 @@ public sealed class Scanner
 
                     foreach (var file in info.EnumerateFiles())
                     {
+                        _cancellationToken.ThrowIfCancellationRequested();
                         filesVisited++;
                         string fileName = file.Name;
                         if (SuspiciousTerms.Any(term =>
@@ -288,6 +304,7 @@ public sealed class Scanner
 
                     foreach (var child in info.EnumerateDirectories())
                     {
+                        _cancellationToken.ThrowIfCancellationRequested();
                         if (excludedDirectoryNames.Contains(child.Name, StringComparer.OrdinalIgnoreCase))
                             continue;
                         try
@@ -355,6 +372,7 @@ public sealed class Scanner
                 if (root == null) continue;
                 foreach (string subKeyName in root.GetSubKeyNames())
                 {
+                    _cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
                         using var app = root.OpenSubKey(subKeyName);
@@ -403,6 +421,7 @@ public sealed class Scanner
                 if (key == null) continue;
                 foreach (string valueName in key.GetValueNames())
                 {
+                    _cancellationToken.ThrowIfCancellationRequested();
                     string command = key.GetValue(valueName)?.ToString() ?? "";
                     if (!SuspiciousTerms.Any(term =>
                             $"{valueName} {command}".Contains(term, StringComparison.OrdinalIgnoreCase)))
