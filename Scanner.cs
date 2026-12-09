@@ -81,8 +81,8 @@ public sealed class Scanner
         });
         report.FilesVisited = _filesVisited;
         report.InaccessibleFolders = _inaccessibleFolders;
-        report.KeywordMatches = _keywordMatches;
-        report.DetailedMatchesOmitted = _detailedMatchesOmitted;
+        report.KeywordMatches = 0;
+        report.DetailedMatchesOmitted = 0;
         report.FixedDrivesInspected = _fixedDrivesInspected;
         report.FinishedAt = DateTime.Now;
         report.Findings = _findings.OrderByDescending(x => SeverityRank(x.Severity)).ToList();
