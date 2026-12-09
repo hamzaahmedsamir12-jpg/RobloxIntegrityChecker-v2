@@ -417,6 +417,11 @@ public partial class MainWindow : Window
                 var report = JsonSerializer.Deserialize<ScanReport>(File.ReadAllText(file));
                 if (report != null)
                 {
+                    // Hide legacy heuristic flags from older reports. Version 4.0
+                    // keeps only informational notes and exact verified matches.
+                    report.Findings = report.Findings
+                        .Where(x => DetectionPolicy.ShouldRecord(x.Severity, x.IndicatorType))
+                        .ToList();
                     _history.Add(new HistoryEntry
                     {
                         FilePath = file,
