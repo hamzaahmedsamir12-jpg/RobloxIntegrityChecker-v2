@@ -147,7 +147,7 @@
                             <TextBlock Text="LOCAL INSPECTION" Foreground="#81DDB8" FontSize="10" FontWeight="Bold"/>
                         </StackPanel>
                         <TextBlock Text="Read-only by design. No uploads, automatic accusations, or bans." Foreground="#8295AF" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="16"/>
-                        <TextBlock Text="VERSION 2.3  •  COMMUNITY TOOL" Foreground="#586D89" FontSize="8" Margin="0,15,0,0"/>
+                        <TextBlock Text="VERSION 2.4  •  COMMUNITY TOOL" Foreground="#586D89" FontSize="8" Margin="0,15,0,0"/>
                     </StackPanel>
                 </Border>
             </DockPanel>
