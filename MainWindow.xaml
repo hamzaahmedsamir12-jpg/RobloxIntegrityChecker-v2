@@ -125,8 +125,8 @@
        <TextBlock Text="UNVERIFIED FLAGS" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#F1C987" Margin="0,7,0,0"/>
        <TextBlock Text="Ignored — never counted as cheats" Foreground="#9AA6B8" FontSize="10"/></StackPanel></Border>
       <Border Grid.Column="2" Background="#282541" BorderBrush="#514A7A" BorderThickness="1" CornerRadius="13" Padding="18" Margin="7,0,0,0"><StackPanel>
-       <TextBlock Text="SCAN NOTES" Foreground="#AFA9FF" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#DCD8FF" Margin="0,7,0,0"/>
-       <TextBlock Text="Basic scan details and coverage" Foreground="#B6B0D8" FontSize="10"/></StackPanel></Border>
+       <TextBlock Text="TOTAL RESULTS" Foreground="#AFA9FF" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#DCD8FF" Margin="0,7,0,0"/>
+       <TextBlock Text="Confirmed matches and scan notes" Foreground="#B6B0D8" FontSize="10"/></StackPanel></Border>
      </Grid>
      <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Card}" Margin="0,0,7,0"><StackPanel><TextBlock Text="LAST INSPECTION" Foreground="{StaticResource Muted}" FontSize="9" FontWeight="Bold"/>
