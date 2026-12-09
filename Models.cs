@@ -19,10 +19,11 @@ public sealed class ScanReport
     public DateTime FinishedAt { get; set; }
     public string Host { get; set; } = Environment.MachineName;
     public string Scope { get; set; } = "Voluntary, read-only Roblox-related triage. Findings are leads, not proof of cheating.";
-    public string ToolVersion { get; set; } = "2.0";
+    public string ToolVersion { get; set; } = "3.0.0";
     public List<string> Limitations { get; set; } = new()
     {
         "No scan can prove that a player cheated or did not cheat.",
+        "Version 3 intentionally avoids broad registry, named-pipe, and unsigned-module heuristics because they lack enough context for reliable conclusions.",
         "This tool does not inspect arbitrary process memory, remote handles, remote threads, or network traffic.",
         "Unsigned and third-party modules can be legitimate; publisher-name checks are not full certificate-chain validation.",
         "Client settings files and filenames can be legitimate and must be reviewed against a trusted policy."
