@@ -92,7 +92,7 @@ public sealed class Scanner
         return report;
     }
 
-    private static int SeverityRank(string s) => s switch { "Detected" => 3, "Suspicious" => 2, "Clean" => 1, _ => 0 };
+    private static int SeverityRank(string s) => s == "Detected" ? 2 : s == "Clean" ? 1 : 0;
 
     private void Add(string severity, string category, string title, string evidence, string explanation,
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
@@ -191,7 +191,7 @@ public sealed class Scanner
             }
             catch (Exception ex)
             {
-                _log($"Could not inspect process {p.Id}: {ex.GetType().Name}");
+                _log($"Could not inspect a process: {ex.GetType().Name}");
             }
             finally
             {
