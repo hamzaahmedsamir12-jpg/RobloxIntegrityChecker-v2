@@ -14,6 +14,7 @@ public sealed class Scanner
     private readonly bool _fullPcScan;
     private readonly List<Finding> _findings = new();
     private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _findingKeys = new(StringComparer.Ordinal);
     private CancellationToken _cancellationToken;
     private int _filesVisited;
     private int _inaccessibleFolders;
@@ -44,6 +45,7 @@ public sealed class Scanner
         _cancellationToken = cancellationToken;
         _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
+        _findingKeys.Clear();
         _filesVisited = _inaccessibleFolders = _keywordMatches = _detailedMatchesOmitted = _fixedDrivesInspected = 0;
         var report = new ScanReport
         {
@@ -116,8 +118,14 @@ public sealed class Scanner
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
         string indicatorType = "Observation", string sourcePath = "", string matchedTerms = "", string reviewPriority = "Low")
     {
+        string identityMaterial = string.Join("|", category, title, sourcePath, evidence);
+        string evidenceKey = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identityMaterial)));
+        if (!_findingKeys.Add(evidenceKey))
+            return;
+
         var finding = new Finding
         {
+            EvidenceKey = evidenceKey,
             Severity = severity,
             Category = category,
             Title = title,
