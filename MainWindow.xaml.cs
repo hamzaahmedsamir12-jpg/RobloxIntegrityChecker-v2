@@ -402,10 +402,10 @@ public partial class MainWindow : Window
         var newer = latest[0].Report;
         var older = latest[1].Report;
         var oldTitles = older.Findings
-            .Where(x => x.IndicatorType == "Cheat-related indicator")
+            .Where(x => IsDetectionPageItem(x))
             .Select(x => x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var newTitles = newer.Findings
-            .Where(x => x.IndicatorType == "Cheat-related indicator")
+            .Where(x => IsDetectionPageItem(x))
             .Select(x => x.Title).Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(title => !oldTitles.Contains(title)).Take(8).ToList();
 
@@ -415,11 +415,11 @@ public partial class MainWindow : Window
         var summary = new StringBuilder();
         summary.AppendLine($"NEWER REPORT  {newer.FinishedAt:g}");
         summary.AppendLine($"Observations: {newer.Findings.Count} ({change} vs previous)");
-        summary.AppendLine($"Cheat-related keyword matches: {newer.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")}");
+        summary.AppendLine($"Cheat-related keyword matches: {newer.Findings.Count(x => IsDetectionPageItem(x))}");
         summary.AppendLine();
         summary.AppendLine($"PREVIOUS REPORT  {older.FinishedAt:g}");
         summary.AppendLine($"Observations: {older.Findings.Count}");
-        summary.AppendLine($"Cheat-related keyword matches: {older.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")}");
+        summary.AppendLine($"Cheat-related keyword matches: {older.Findings.Count(x => IsDetectionPageItem(x))}");
         summary.AppendLine();
         summary.AppendLine("New indicator titles in the newer report:");
         summary.AppendLine(newTitles.Count == 0 ? "None compared with the previous report." : string.Join(Environment.NewLine, newTitles));
