@@ -73,7 +73,7 @@ public sealed class Scanner
 
     private void Add(string severity, string category, string title, string evidence, string explanation,
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
-        string indicatorType = "Review lead")
+        string indicatorType = "Observation")
     {
         _findings.Add(new Finding { Severity = severity, Category = category, Title = title,
             Evidence = evidence, Explanation = explanation, AdvantageContext = advantage,
