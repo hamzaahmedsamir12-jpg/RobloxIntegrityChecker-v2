@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         FindingsGrid.ItemsSource = _items;
         CheatDetectionGrid.ItemsSource = _cheatIndicators;
         HistoryList.ItemsSource = _history;
+        DataLocationText.Text = _dataDirectory;
 
         Directory.CreateDirectory(_historyPath);
         LoadSettings();
@@ -221,8 +222,26 @@ public partial class MainWindow : Window
         foreach (var finding in _items.Where(x => x.IndicatorType == "Cheat-related indicator"))
             _cheatIndicators.Add(finding);
         CheatIndicatorCount.Text = _cheatIndicators.Count.ToString();
+        ApplyCheatFilter();
+
         if (_cheatIndicators.Count == 0)
             CheatDetectionDetailsBox.Text = "No cheat-related keyword matches were recorded in the current scan. This does not prove that no cheats are present; the scanner has limited visibility and coverage.";
+        else if (CheatDetectionGrid.SelectedItem == null)
+            CheatDetectionDetailsBox.Text = "Select an indicator to inspect its evidence, why it matched, confidence level, and suggested next step.";
+    }
+
+    private void CheatSearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyCheatFilter();
+
+    private void ApplyCheatFilter()
+    {
+        if (CheatDetectionGrid == null) return;
+        string query = CheatSearchBox?.Text?.Trim() ?? "";
+        var matches = _cheatIndicators.Where(f =>
+            string.IsNullOrWhiteSpace(query) ||
+            $"{f.Title} {f.Category} {f.Evidence} {f.Explanation} {f.Confidence}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        CheatDetectionGrid.ItemsSource = matches;
+        CheatFilterCount.Text = $"{matches.Count} of {_cheatIndicators.Count} matches shown";
     }
 
     private void CheatDetectionGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -231,7 +250,9 @@ public partial class MainWindow : Window
         CheatDetectionDetailsBox.Text =
             $"Indicator: {f.Title}{Environment.NewLine}" +
             $"Source: {f.Category}{Environment.NewLine}" +
-            $"Confidence: {f.Confidence}{Environment.NewLine}{Environment.NewLine}" +
+            $"Observation type: {f.Severity}{Environment.NewLine}" +
+            $"Confidence: {f.Confidence}{Environment.NewLine}" +
+            $"Observed: {f.Timestamp:g}{Environment.NewLine}{Environment.NewLine}" +
             $"Evidence:{Environment.NewLine}{f.Evidence}{Environment.NewLine}{Environment.NewLine}" +
             $"Why it matched:{Environment.NewLine}{f.Explanation}{Environment.NewLine}{Environment.NewLine}" +
             $"Next step: {f.RecommendedAction}";
@@ -255,15 +276,24 @@ public partial class MainWindow : Window
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFindingFilter();
 
+    private void FindingFilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) ApplyFindingFilter();
+    }
+
     private void ApplyFindingFilter()
     {
         if (FindingsGrid == null) return;
 
         string query = SearchBox?.Text?.Trim() ?? "";
+        int selectedFilter = FindingFilterCombo?.SelectedIndex ?? 0;
         var matches = _items.Where(f =>
-            string.IsNullOrWhiteSpace(query) ||
-            $"{f.Severity} {f.Category} {f.Title} {f.Evidence} {f.Explanation} {f.Confidence}"
-                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            (selectedFilter == 0 ||
+             (selectedFilter == 1 && f.Severity == "Suspicious") ||
+             (selectedFilter == 2 && f.Severity == "Clean")) &&
+            (string.IsNullOrWhiteSpace(query) ||
+             $"{f.Severity} {f.Category} {f.Title} {f.Evidence} {f.Explanation} {f.Confidence}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
 
         FindingsGrid.ItemsSource = matches;
         FindingCountText.Text = $"{matches.Count} of {_items.Count} observations";
@@ -301,7 +331,8 @@ public partial class MainWindow : Window
                     {
                         FilePath = file,
                         Report = report,
-                        Title = $"{report.FinishedAt:g}  |  {report.Findings.Count} observations  |  {Path.GetFileName(file)}"
+                        Title = report.FinishedAt.ToString("dddd, MMM d yyyy  •  HH:mm"),
+                        Summary = $"{report.Findings.Count} observations  •  {report.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")} keyword matches  •  {Path.GetFileName(file)}"
                     });
                 }
             }
@@ -311,9 +342,99 @@ public partial class MainWindow : Window
             }
         }
 
+        ApplyHistoryFilter();
         LatestActivityText.Text = _history.Count == 0
             ? "No saved inspections yet."
             : $"{_history.Count} inspection(s) saved locally. Most recent: {_history[0].Report.FinishedAt:g}.";
+    }
+
+    private void HistorySearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyHistoryFilter();
+
+    private void ApplyHistoryFilter()
+    {
+        if (HistoryList == null) return;
+        string query = HistorySearchBox?.Text?.Trim() ?? "";
+        var matches = _history.Where(entry =>
+            string.IsNullOrWhiteSpace(query) ||
+            $"{entry.Title} {entry.Summary} {entry.FilePath}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        HistoryList.ItemsSource = matches;
+        HistoryCountText.Text = $"{matches.Count} of {_history.Count} saved inspections";
+    }
+
+    private void CompareTwoLatest_Click(object sender, RoutedEventArgs e)
+    {
+        var latest = _history.OrderByDescending(x => x.Report.FinishedAt).Take(2).ToArray();
+        if (latest.Length < 2)
+        {
+            MessageBox.Show("Save at least two inspections before comparing reports.", "Not enough history",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var newer = latest[0].Report;
+        var older = latest[1].Report;
+        var oldTitles = older.Findings
+            .Where(x => x.IndicatorType == "Cheat-related indicator")
+            .Select(x => x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var newTitles = newer.Findings
+            .Where(x => x.IndicatorType == "Cheat-related indicator")
+            .Select(x => x.Title).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(title => !oldTitles.Contains(title)).Take(8).ToList();
+
+        string change = newer.Findings.Count - older.Findings.Count >= 0
+            ? $"+{newer.Findings.Count - older.Findings.Count}"
+            : (newer.Findings.Count - older.Findings.Count).ToString();
+        var summary = new StringBuilder();
+        summary.AppendLine($"NEWER REPORT  {newer.FinishedAt:g}");
+        summary.AppendLine($"Observations: {newer.Findings.Count} ({change} vs previous)");
+        summary.AppendLine($"Cheat-related keyword matches: {newer.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")}");
+        summary.AppendLine();
+        summary.AppendLine($"PREVIOUS REPORT  {older.FinishedAt:g}");
+        summary.AppendLine($"Observations: {older.Findings.Count}");
+        summary.AppendLine($"Cheat-related keyword matches: {older.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")}");
+        summary.AppendLine();
+        summary.AppendLine("New indicator titles in the newer report:");
+        summary.AppendLine(newTitles.Count == 0 ? "None compared with the previous report." : string.Join(Environment.NewLine, newTitles));
+        summary.AppendLine();
+        summary.AppendLine("Comparison is a change summary only. Keyword matches are review leads, not proof of cheating.");
+        MessageBox.Show(summary.ToString(), "Latest scan comparison", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void ClearHistory_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(
+            "Delete all saved inspection reports from this computer? The currently loaded results will remain open.",
+            "Clear local history", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+
+        try
+        {
+            Directory.CreateDirectory(_historyPath);
+            foreach (string file in Directory.EnumerateFiles(_historyPath, "*.json"))
+                File.Delete(file);
+            LoadHistory();
+            Log("Local scan history cleared by user.");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not clear all history files: {ex.Message}", "History error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(_dataDirectory);
+            Process.Start(new ProcessStartInfo("explorer.exe", _dataDirectory) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not open the data folder: {ex.Message}", "Folder error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void HistoryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -470,6 +591,7 @@ public partial class MainWindow : Window
         public string FilePath { get; set; } = "";
         public ScanReport Report { get; set; } = new();
         public string Title { get; set; } = "";
+        public string Summary { get; set; } = "";
     }
 
     private sealed class SettingsData
