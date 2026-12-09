@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         LoadHistory();
 
         Log("Application ready. Standard user permissions are sufficient for supported checks.");
-        Log("Read-only inspection only. Findings are indicators, not proof of cheating or malware.");
+        Log("Strict detection is enabled. Only exact verified file hashes count as confirmed cheats.");
         Navigate("Dashboard");
         UpdateCatalogStatus();
     }
@@ -96,8 +96,8 @@ public partial class MainWindow : Window
         {
             "Dashboard" => "Overview",
             "Scanner" => "Scanner",
-            "Findings" => "Investigation findings",
-            "CheatDetection" => "Live review",
+            "Findings" => "Scan notes and coverage",
+            "CheatDetection" => "Confirmed cheats",
             "History" => "Scan history",
             _ => "Settings"
         };
@@ -106,8 +106,8 @@ public partial class MainWindow : Window
         {
             "Dashboard" => "Your local Roblox integrity workspace",
             "Scanner" => "Run and monitor a transparent, read-only inspection",
-            "Findings" => "Search and review every observation from the selected scan",
-            "CheatDetection" => "The most relevant matches stay visible while a scan runs",
+            "Findings" => "Review basic scan notes separately from confirmed cheat matches",
+            "CheatDetection" => "Only exact matches to verified cheat-file signatures appear here",
             "History" => "Reopen previous inspections stored on this computer",
             _ => "Control local storage and understand inspection limitations"
         };
