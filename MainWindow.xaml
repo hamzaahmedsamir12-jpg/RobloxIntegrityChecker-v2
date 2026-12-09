@@ -363,7 +363,7 @@
                         Margin="9,0,0,0">
 
                     <StackPanel>
-                        <TextBlock Text="CONFIRMED CHEATS"
+                        <TextBlock Text="FILES REVIEWED"
                                    Foreground="#C5A4FF"
                                    FontSize="10"
                                    FontWeight="Bold"/>
@@ -374,7 +374,7 @@
                                    FontWeight="Bold"
                                    Margin="0,7,0,0"/>
 
-                        <TextBlock Text="Never assigned automatically"
+                        <TextBlock Text="Settings + Roblox data folder"
                                    Foreground="#B4A1D0"
                                    FontSize="10"
                                    Margin="0,4,0,0"/>
