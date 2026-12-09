@@ -8,5 +8,6 @@
     <AssemblyName>RobloxIntegrityChecker</AssemblyName>
     <RootNamespace>RobloxIntegrityChecker</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Compile Remove="tests/**/*.cs" />
   </PropertyGroup>
 </Project>
