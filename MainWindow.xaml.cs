@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace RobloxIntegrityChecker;
 
@@ -13,6 +14,15 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Opacity = 0;
+        Loaded += (_, _) =>
+        {
+            var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+            BeginAnimation(OpacityProperty, fadeIn);
+        };
         FindingsGrid.ItemsSource = _items;
         FindingsGrid.SelectionChanged += (_, _) => ShowSelected();
         Log("Application ready — version 3 conservative inspection engine.");
@@ -125,7 +135,7 @@ public partial class MainWindow : Window
     {
         CleanCount.Text = _items.Count(x => x.Severity == "Informational").ToString();
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
-        DetectedCount.Text = "0";
+        DetectedCount.Text = _lastReport == null ? "0" : (_lastReport.SettingsFilesInspected + _lastReport.RobloxFilesInspected).ToString();
     }
 
     private void ShowSelected()
