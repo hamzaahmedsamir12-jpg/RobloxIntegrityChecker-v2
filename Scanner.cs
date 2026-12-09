@@ -312,8 +312,8 @@ public sealed class Scanner
     {
         string[] uninstallPaths =
         [
-            @"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
-            @"Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
+            @"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
         ];
 
         foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
@@ -360,8 +360,8 @@ public sealed class Scanner
     {
         string[] runKeys =
         [
-            @"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
-            @"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
+            @"Software\Microsoft\Windows\CurrentVersion\Run",
+            @"Software\Microsoft\Windows\CurrentVersion\RunOnce"
         ];
 
         foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
