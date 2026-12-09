@@ -2,16 +2,16 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Roblox Integrity Checker 3.0" Height="900" Width="1480" MinHeight="700" MinWidth="1080"
- Background="#F3F5F9" Foreground="#1B2435" WindowStartupLocation="CenterScreen"
+ Background="#0B0F17" Foreground="#E8ECF5" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" Loaded="Window_Loaded">
  <Window.Resources>
-  <SolidColorBrush x:Key="Muted" Color="#697386"/>
-  <SolidColorBrush x:Key="Panel" Color="#FFFFFF"/>
-  <SolidColorBrush x:Key="Stroke" Color="#E3E7EF"/>
+  <SolidColorBrush x:Key="Muted" Color="#9AA6B8"/>
+  <SolidColorBrush x:Key="Panel" Color="#171D2A"/>
+  <SolidColorBrush x:Key="Stroke" Color="#2A3444"/>
   <DropShadowEffect x:Key="SoftShadow" BlurRadius="16" ShadowDepth="2" Opacity="0.10" Color="#000000"/>
   <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#1B2435"/><Setter Property="Background" Value="#FFFFFF"/>
-   <Setter Property="BorderBrush" Value="#D7DDE8"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Foreground" Value="#E8ECF5"/><Setter Property="Background" Value="#171D2A"/>
+   <Setter Property="BorderBrush" Value="#303A4B"/><Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Padding" Value="15,10"/><Setter Property="FontSize" Value="11"/>
    <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,3"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
@@ -19,7 +19,7 @@
      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
     </Border>
     <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#6558E8"/><Setter TargetName="Surface" Property="Background" Value="#F0EEFF"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#6558E8"/><Setter TargetName="Surface" Property="Background" Value="#282541"/></Trigger>
      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.72"/></Trigger>
      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.35"/></Trigger>
      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#6558E8"/></Trigger>
@@ -30,70 +30,70 @@
    <Setter Property="Background" Value="#5B55E7"/><Setter Property="BorderBrush" Value="#766FF0"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="19,12"/>
   </Style>
   <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Background" Value="#F6F7FB"/><Setter Property="BorderBrush" Value="#DDE2EC"/><Setter Property="Foreground" Value="#B8C9DE"/>
+   <Setter Property="Background" Value="#111722"/><Setter Property="BorderBrush" Value="#303A4B"/><Setter Property="Foreground" Value="#B8C9DE"/>
   </Style>
   <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
    <Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
-   <Setter Property="BorderThickness" Value="2,0,0,0"/><Setter Property="Foreground" Value="#687386"/><Setter Property="Padding" Value="15,13"/>
+   <Setter Property="BorderThickness" Value="2,0,0,0"/><Setter Property="Foreground" Value="#A4AEC0"/><Setter Property="Padding" Value="15,13"/>
    <Setter Property="Margin" Value="0,3"/><Setter Property="MinHeight" Value="46"/><Setter Property="FontSize" Value="12"/>
-   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#F0EEFF"/><Setter Property="Foreground" Value="#242D40"/></Trigger>
+   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#282541"/><Setter Property="Foreground" Value="#F1F3FA"/></Trigger>
     <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="#6558E8"/><Setter Property="Foreground" Value="White"/></Trigger></Style.Triggers>
   </Style>
   <Style TargetType="TextBox">
-   <Setter Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#1B2435"/><Setter Property="BorderBrush" Value="#D7DDE8"/>
+   <Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#E8ECF5"/><Setter Property="BorderBrush" Value="#303A4B"/>
    <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="11,9"/><Setter Property="CaretBrush" Value="White"/>
    <Setter Property="FontSize" Value="12"/><Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
   <Style TargetType="ComboBox">
-   <Setter Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#1B2435"/><Setter Property="BorderBrush" Value="#D7DDE8"/>
+   <Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#E8ECF5"/><Setter Property="BorderBrush" Value="#303A4B"/>
    <Setter Property="Padding" Value="9,7"/><Setter Property="MinHeight" Value="37"/><Setter Property="FontSize" Value="11"/>
   </Style>
   <Style TargetType="DataGrid">
-   <Setter Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#1B2435"/><Setter Property="BorderThickness" Value="0"/>
-   <Setter Property="RowBackground" Value="#FFFFFF"/><Setter Property="AlternatingRowBackground" Value="#F5F6FA"/>
-   <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E3E7EF"/>
+   <Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#E8ECF5"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="RowBackground" Value="#171D2A"/><Setter Property="AlternatingRowBackground" Value="#1C2331"/>
+   <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#2A3444"/>
    <Setter Property="HeadersVisibility" Value="Column"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="IsReadOnly" Value="True"/>
    <Setter Property="RowHeight" Value="43"/><Setter Property="FontSize" Value="11"/><Setter Property="SelectionMode" Value="Single"/>
    <Setter Property="SelectionUnit" Value="FullRow"/><Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="EnableColumnVirtualization" Value="True"/>
   </Style>
-  <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#EEF0F6"/><Setter Property="Foreground" Value="#596579"/>
+  <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#202938"/><Setter Property="Foreground" Value="#AAB4C5"/>
    <Setter Property="Padding" Value="12,13"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="FontSize" Value="9"/><Setter Property="BorderThickness" Value="0"/></Style>
-  <Style TargetType="DataGridRow"><Setter Property="Foreground" Value="#1B2435"/><Setter Property="BorderThickness" Value="0"/>
-   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#E9E7FF"/></Trigger>
-    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#DCD9FF"/><Setter Property="Foreground" Value="White"/></Trigger></Style.Triggers></Style>
+  <Style TargetType="DataGridRow"><Setter Property="Foreground" Value="#E8ECF5"/><Setter Property="BorderThickness" Value="0"/>
+   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#302C52"/></Trigger>
+    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#403B68"/><Setter Property="Foreground" Value="White"/></Trigger></Style.Triggers></Style>
   <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8,5"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#E3E7EF"/>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#171D2A"/><Setter Property="BorderBrush" Value="#2A3444"/>
    <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="18"/></Style>
   <Style x:Key="Eyebrow" TargetType="TextBlock"><Setter Property="Foreground" Value="#5B55E7"/><Setter Property="FontSize" Value="9"/><Setter Property="FontWeight" Value="Bold"/></Style>
   <Style x:Key="MutedText" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="11"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
  </Window.Resources>
- <Grid Background="#F3F5F9">
+ <Grid Background="#0B0F17">
   <Grid.ColumnDefinitions><ColumnDefinition Width="226"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#23364D" BorderThickness="0,0,1,0">
+  <Border Grid.Column="0" Background="#171D2A" BorderBrush="#23364D" BorderThickness="0,0,1,0">
    <Grid Margin="18,22"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Width="43" Height="43" CornerRadius="15" BorderBrush="#BDB8FF" BorderThickness="1">
+      <Border Width="43" Height="43" CornerRadius="15" BorderBrush="#5B55E7" BorderThickness="1">
        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#6558E8"/><GradientStop Color="#37318F" Offset="1"/></LinearGradientBrush></Border.Background>
-       <TextBlock Text="R" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       <TextBlock Text="R" FontSize="26" FontWeight="Bold" Foreground="#171D2A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0"><TextBlock Text="INTEGRITY" FontSize="15" FontWeight="Bold" Foreground="#1B2435"/>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0"><TextBlock Text="INTEGRITY" FontSize="15" FontWeight="Bold" Foreground="#E8ECF5"/>
        <TextBlock Text="CHECKER  /  3.0" FontSize="9" Foreground="#6558E8" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
      </Grid>
-     <Border Height="1" Background="#E6E9F0" Margin="0,22,0,20"/>
-     <TextBlock Text="WORKSPACE" Foreground="#8992A3" FontSize="9" FontWeight="Bold" Margin="5,0,0,9"/>
-     <Button x:Name="DashboardNav" Style="{StaticResource Nav}" Content="◈    Overview" Click="DashboardNav_Click" Background="#EDEBFF" Foreground="White"/>
+     <Border Height="1" Background="#2A3444" Margin="0,22,0,20"/>
+     <TextBlock Text="WORKSPACE" Foreground="#7F8BA0" FontSize="9" FontWeight="Bold" Margin="5,0,0,9"/>
+     <Button x:Name="DashboardNav" Style="{StaticResource Nav}" Content="◈    Overview" Click="DashboardNav_Click" Background="#302C52" Foreground="White"/>
      <Button x:Name="ScannerNav" Style="{StaticResource Nav}" Content="⌕    Scanner" Click="ScannerNav_Click"/>
      <Button x:Name="FindingsNav" Style="{StaticResource Nav}" Content="▤    Findings" Click="FindingsNav_Click"/>
      <Button x:Name="CheatDetectionNav" Style="{StaticResource Nav}" Content="◉    Live review" Click="CheatDetectionNav_Click"/>
      <Button x:Name="HistoryNav" Style="{StaticResource Nav}" Content="◷    Scan history" Click="HistoryNav_Click"/>
      <Button x:Name="SettingsNav" Style="{StaticResource Nav}" Content="⚙    Settings" Click="SettingsNav_Click"/>
     </StackPanel>
-    <Border Grid.Row="2" Background="#F6F7FB" BorderBrush="#E0E4ED" BorderThickness="1" CornerRadius="12" Padding="13">
+    <Border Grid.Row="2" Background="#111722" BorderBrush="#2A3444" BorderThickness="1" CornerRadius="12" Padding="13">
      <StackPanel><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#18A875" VerticalAlignment="Center" Margin="0,0,8,0"/>
-      <TextBlock Text="LOCAL INSPECTION" Foreground="#178B67" FontSize="9" FontWeight="Bold"/></StackPanel>
-      <TextBlock Text="Read-only by design. No uploads, automatic accusations or bans." Foreground="#687386" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="15"/>
-      <TextBlock Text="COMMUNITY TOOL  •  V3.0" Foreground="#8992A3" FontSize="8" Margin="0,13,0,0"/></StackPanel>
+      <TextBlock Text="LOCAL INSPECTION" Foreground="#67D0A8" FontSize="9" FontWeight="Bold"/></StackPanel>
+      <TextBlock Text="Read-only by design. No uploads, automatic accusations or bans." Foreground="#A4AEC0" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="15"/>
+      <TextBlock Text="COMMUNITY TOOL  •  V3.0" Foreground="#7F8BA0" FontSize="8" Margin="0,13,0,0"/></StackPanel>
     </Border>
    </Grid>
   </Border>
@@ -107,26 +107,26 @@
    </Grid>
    <Grid x:Name="RootContent" Grid.Row="1"><Grid.RenderTransform><TranslateTransform Y="0"/></Grid.RenderTransform>
     <ScrollViewer x:Name="DashboardPage" VerticalScrollBarVisibility="Auto"><StackPanel>
-     <Border CornerRadius="18" BorderBrush="#C9C4FF" BorderThickness="1" Padding="26" Effect="{StaticResource SoftShadow}">
+     <Border CornerRadius="18" BorderBrush="#766FF0" BorderThickness="1" Padding="26" Effect="{StaticResource SoftShadow}">
       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#6558E8"/><GradientStop Color="#4A45B9" Offset="0.62"/><GradientStop Color="#37318F" Offset="1"/></LinearGradientBrush></Border.Background>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <StackPanel VerticalAlignment="Center"><TextBlock Text="ROBLOX INTEGRITY  /  INVESTIGATION WORKSPACE" Style="{StaticResource Eyebrow}"/>
         <TextBlock Text="Evidence, not assumptions." FontSize="29" FontWeight="Bold" Margin="0,11,0,6"/>
         <TextBlock Text="Run a transparent local inspection, understand what was observed, and decide what deserves a closer look." Foreground="#F0EFFF" TextWrapping="Wrap" MaxWidth="660" FontSize="12" LineHeight="19"/>
-        <TextBlock x:Name="DashboardStatus" Text="No inspection has been run in this session." Foreground="#FFFFFF" Margin="0,17,0,0" FontSize="10"/></StackPanel>
+        <TextBlock x:Name="DashboardStatus" Text="No inspection has been run in this session." Foreground="#171D2A" Margin="0,17,0,0" FontSize="10"/></StackPanel>
        <Button Grid.Column="1" Style="{StaticResource Primary}" Content="OPEN SCANNER   →" Padding="20,15" VerticalAlignment="Center" Click="ScannerNav_Click"/>
       </Grid>
      </Border>
      <Grid Margin="0,18,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Background="#E9F8F1" BorderBrush="#B6E5D2" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,0,7,0"><StackPanel>
-       <TextBlock Text="NO INDICATOR" Foreground="#16865F" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#176B50" Margin="0,7,0,0"/>
-       <TextBlock Text="Observations without a flag" Foreground="#548A76" FontSize="10"/></StackPanel></Border>
-      <Border Grid.Column="1" Background="#FFF5E7" BorderBrush="#EAD3AC" BorderThickness="1" CornerRadius="13" Padding="18" Margin="4,0"><StackPanel>
-       <TextBlock Text="REVIEW LEADS" Foreground="#A56A16" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#6B4A17" Margin="0,7,0,0"/>
-       <TextBlock Text="Not confirmed threats" Foreground="#9A7B4B" FontSize="10"/></StackPanel></Border>
-      <Border Grid.Column="2" Background="#F0EEFF" BorderBrush="#D8D2FF" BorderThickness="1" CornerRadius="13" Padding="18" Margin="7,0,0,0"><StackPanel>
-       <TextBlock Text="TOTAL OBSERVATIONS" Foreground="#6558E8" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#29245F" Margin="0,7,0,0"/>
-       <TextBlock Text="Recorded scan results" Foreground="#6F6A92" FontSize="10"/></StackPanel></Border>
+      <Border Grid.Column="0" Background="#17352E" BorderBrush="#285B4B" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,0,7,0"><StackPanel>
+       <TextBlock Text="NO INDICATOR" Foreground="#67D0A8" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#70D5AF" Margin="0,7,0,0"/>
+       <TextBlock Text="Observations without a flag" Foreground="#8BBBA8" FontSize="10"/></StackPanel></Border>
+      <Border Grid.Column="1" Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="13" Padding="18" Margin="4,0"><StackPanel>
+       <TextBlock Text="REVIEW LEADS" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#F1C987" Margin="0,7,0,0"/>
+       <TextBlock Text="Not confirmed threats" Foreground="#C7A875" FontSize="10"/></StackPanel></Border>
+      <Border Grid.Column="2" Background="#282541" BorderBrush="#514A7A" BorderThickness="1" CornerRadius="13" Padding="18" Margin="7,0,0,0"><StackPanel>
+       <TextBlock Text="TOTAL OBSERVATIONS" Foreground="#6558E8" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#DCD8FF" Margin="0,7,0,0"/>
+       <TextBlock Text="Recorded scan results" Foreground="#B6B0D8" FontSize="10"/></StackPanel></Border>
      </Grid>
      <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Card}" Margin="0,0,7,0"><StackPanel><TextBlock Text="LAST INSPECTION" Foreground="{StaticResource Muted}" FontSize="9" FontWeight="Bold"/>
@@ -137,10 +137,10 @@
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Card}" Margin="0,0,7,0"><StackPanel><TextBlock Text="LATEST ACTIVITY" Style="{StaticResource Eyebrow}"/>
        <TextBlock Text="Your workspace" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock x:Name="LatestActivityText" Text="Your saved inspection history will appear here." Style="{StaticResource MutedText}" Margin="0,9,0,0"/></StackPanel></Border>
-      <Border Grid.Column="1" Background="#FFF7EA" BorderBrush="#E8D6B8" BorderThickness="1" CornerRadius="16" Padding="18" Margin="7,0,0,0"><StackPanel>
-       <TextBlock Text="IMPORTANT CONTEXT" Foreground="#986B27" FontSize="9" FontWeight="Bold"/>
-       <TextBlock Text="A scan is an inspection aid, not an antivirus verdict." Foreground="#6B4A17" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,5"/>
-       <TextBlock Text="A clean observation does not prove a client is unmodified. A review lead is not proof of cheating." Foreground="#8A7556" FontSize="10" TextWrapping="Wrap" LineHeight="16"/></StackPanel></Border>
+      <Border Grid.Column="1" Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="16" Padding="18" Margin="7,0,0,0"><StackPanel>
+       <TextBlock Text="IMPORTANT CONTEXT" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
+       <TextBlock Text="A scan is an inspection aid, not an antivirus verdict." Foreground="#F1C987" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,5"/>
+       <TextBlock Text="A clean observation does not prove a client is unmodified. A review lead is not proof of cheating." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16"/></StackPanel></Border>
      </Grid>
     </StackPanel></ScrollViewer>
 
@@ -148,7 +148,7 @@
      <Border Style="{StaticResource Card}" Padding="23" Effect="{StaticResource SoftShadow}"><StackPanel>
       <TextBlock Text="INSPECTION ENGINE" Style="{StaticResource Eyebrow}"/><TextBlock Text="Scan this computer." FontSize="23" FontWeight="Bold" Margin="0,8,0,5"/>
       <TextBlock Text="Choose a scan scope, start the read-only inspection, and monitor progress. Long scans can be cancelled at any time." Style="{StaticResource MutedText}" Margin="0,0,0,17"/>
-      <TextBlock Text="SCAN SCOPE" Foreground="#596579" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
+      <TextBlock Text="SCAN SCOPE" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
       <ComboBox x:Name="ScanModeCombo" Width="220" HorizontalAlignment="Left" SelectedIndex="0" ToolTip="Full PC scan checks accessible fixed-drive filenames, installed apps, startup entries and selected registry locations. Roblox-focused scan skips those broad checks.">
        <ComboBoxItem Content="Full PC scan"/><ComboBoxItem Content="Roblox-focused scan"/></ComboBox>
       <WrapPanel Margin="0,13,0,0">
@@ -161,7 +161,7 @@
       <Grid Margin="0,20,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBlock x:Name="StatusText" Text="READY  /  AWAITING INSPECTION" FontWeight="SemiBold" FontSize="10"/>
        <TextBlock x:Name="ProgressText" Grid.Column="1" Text="0%" Foreground="#6558E8" FontWeight="Bold" FontSize="11"/></Grid>
-      <ProgressBar x:Name="ScanProgress" Height="9" Minimum="0" Maximum="100" Background="#E7EAF1" Foreground="#6558E8" BorderThickness="0" Margin="0,10,0,0"/>
+      <ProgressBar x:Name="ScanProgress" Height="9" Minimum="0" Maximum="100" Background="#2B3546" Foreground="#6558E8" BorderThickness="0" Margin="0,10,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Card}" Margin="0,15,0,0"><StackPanel><TextBlock Text="LIVE ACTIVITY" Style="{StaticResource Eyebrow}"/>
       <TextBlock Text="Inspection log" FontSize="16" FontWeight="Bold" Margin="0,6,0,12"/>
@@ -188,17 +188,17 @@
 
     <Grid x:Name="CheatDetectionPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <StackPanel Grid.Row="0" Margin="0,0,0,12">
-      <Border Background="#FFF7EA" BorderBrush="#E8D6B8" BorderThickness="1" CornerRadius="14" Padding="17"><Grid>
+      <Border Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="14" Padding="17"><Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel><TextBlock Text="LIVE REVIEW  /  RESULTS FIRST" Foreground="#A56A16" FontSize="9" FontWeight="Bold"/>
+       <StackPanel><TextBlock Text="LIVE REVIEW  /  RESULTS FIRST" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
         <TextBlock Text="Review the strongest signals." FontSize="21" FontWeight="Bold" Margin="0,6,0,4"/>
-        <TextBlock Text="Names, paths and hashes are evidence to review—not proof that someone cheated in a Roblox session." Foreground="#8A7556" TextWrapping="Wrap" MaxWidth="720" FontSize="10"/>
-        <TextBlock x:Name="CatalogStatusText" Text="Verified hash catalog: checking…" Foreground="#986B27" FontSize="9" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
-       <Border Grid.Column="1" Background="#FCEFD9" BorderBrush="#E2C99F" BorderThickness="1" CornerRadius="11" Padding="14,9" VerticalAlignment="Center">
-        <StackPanel><TextBlock Text="REVIEW LEADS" Foreground="#986B27" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center"/>
-         <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#6B4A17" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center"/>
-         <TextBlock Text="VERIFIED FILE MATCHES" Foreground="#16865F" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,7,0,0"/>
-         <TextBlock x:Name="VerifiedCheatCount" Text="0" Foreground="#176B50" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/></StackPanel>
+        <TextBlock Text="Names, paths and hashes are evidence to review—not proof that someone cheated in a Roblox session." Foreground="#C5AD88" TextWrapping="Wrap" MaxWidth="720" FontSize="10"/>
+        <TextBlock x:Name="CatalogStatusText" Text="Verified hash catalog: checking…" Foreground="#E8B96C" FontSize="9" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
+       <Border Grid.Column="1" Background="#44331D" BorderBrush="#70552F" BorderThickness="1" CornerRadius="11" Padding="14,9" VerticalAlignment="Center">
+        <StackPanel><TextBlock Text="REVIEW LEADS" Foreground="#E8B96C" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center"/>
+         <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#F1C987" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center"/>
+         <TextBlock Text="VERIFIED FILE MATCHES" Foreground="#67D0A8" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+         <TextBlock x:Name="VerifiedCheatCount" Text="0" Foreground="#70D5AF" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/></StackPanel>
        </Border>
       </Grid></Border>
       <WrapPanel Margin="0,9,0,0">
@@ -211,7 +211,7 @@
       <Grid Margin="0,7,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBlock x:Name="DetectionStatusText" Text="Ready — run an inspection to begin." Foreground="{StaticResource Muted}" FontSize="10"/>
        <TextBlock x:Name="DetectionProgressText" Grid.Column="1" Text="0%" Foreground="#6558E8" FontWeight="Bold" FontSize="10"/></Grid>
-      <ProgressBar x:Name="DetectionProgressBar" Height="7" Minimum="0" Maximum="100" Background="#E7EAF1" Foreground="#6558E8" BorderThickness="0" Margin="0,7,0,0"/>
+      <ProgressBar x:Name="DetectionProgressBar" Height="7" Minimum="0" Maximum="100" Background="#2B3546" Foreground="#6558E8" BorderThickness="0" Margin="0,7,0,0"/>
      </StackPanel>
      <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,9"><Grid>
@@ -242,12 +242,12 @@
        <Button Style="{StaticResource Quiet}" Content="CLEAR HISTORY" Margin="6,3,0,3" Click="ClearHistory_Click"/></WrapPanel>
      </Grid></Border>
      <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10">
-      <ListBox x:Name="HistoryList" Background="Transparent" BorderThickness="0" Foreground="#1B2435" SelectionChanged="HistoryList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox x:Name="HistoryList" Background="Transparent" BorderThickness="0" Foreground="#E8ECF5" SelectionChanged="HistoryList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="0,3"/>
         <Setter Property="Background" Value="#142238"/><Setter Property="BorderBrush" Value="#2A405B"/><Setter Property="BorderThickness" Value="1"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.ItemContainerStyle>
-       <ListBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" Foreground="#1B2435"/>
-        <TextBlock Text="{Binding Summary}" FontSize="10" Foreground="#697386" Margin="0,5,0,0" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+       <ListBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" Foreground="#E8ECF5"/>
+        <TextBlock Text="{Binding Summary}" FontSize="10" Foreground="#9AA6B8" Margin="0,5,0,0" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
       </ListBox>
      </Border>
     </Grid>
@@ -256,8 +256,8 @@
      <Border Style="{StaticResource Card}" Padding="22"><StackPanel>
       <TextBlock Text="PREFERENCES" Style="{StaticResource Eyebrow}"/><TextBlock Text="Keep your workspace predictable." FontSize="23" FontWeight="Bold" Margin="0,8,0,5"/>
       <TextBlock Text="These settings apply locally to this Windows account." Style="{StaticResource MutedText}" Margin="0,0,0,18"/>
-      <Border Background="#F7F8FB" BorderBrush="#E3E7EF" BorderThickness="1" CornerRadius="11" Padding="15"><StackPanel>
-       <CheckBox x:Name="AutoSaveCheck" Content="Automatically save completed inspections" Foreground="#1B2435" FontSize="11" FontWeight="SemiBold" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+      <Border Background="#111722" BorderBrush="#2A3444" BorderThickness="1" CornerRadius="11" Padding="15"><StackPanel>
+       <CheckBox x:Name="AutoSaveCheck" Content="Automatically save completed inspections" Foreground="#E8ECF5" FontSize="11" FontWeight="SemiBold" IsChecked="True" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
        <TextBlock Text="Reports are stored locally. Turn this off if you prefer to export only the scans you choose." Foreground="{StaticResource Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
       </StackPanel></Border>
      </StackPanel></Border>
@@ -267,9 +267,9 @@
       <TextBox x:Name="DataLocationText" IsReadOnly="True" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <Button Style="{StaticResource Quiet}" HorizontalAlignment="Left" Content="OPEN DATA FOLDER" Click="OpenDataFolder_Click"/>
      </StackPanel></Border>
-     <Border Background="#FFF7EA" BorderBrush="#E8D6B8" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,14,0,0"><StackPanel>
-      <TextBlock Text="ABOUT DETECTION LIMITS" Foreground="#986B27" FontSize="9" FontWeight="Bold"/>
-      <TextBlock Text="Verified file matches require an exact hash in the maintained signature catalog. Heuristic observations remain review leads. Neither category, by itself, proves cheating or malware." Foreground="#8A7556" FontSize="10" TextWrapping="Wrap" LineHeight="16" Margin="0,8,0,0"/>
+     <Border Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,14,0,0"><StackPanel>
+      <TextBlock Text="ABOUT DETECTION LIMITS" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
+      <TextBlock Text="Verified file matches require an exact hash in the maintained signature catalog. Heuristic observations remain review leads. Neither category, by itself, proves cheating or malware." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16" Margin="0,8,0,0"/>
      </StackPanel></Border>
     </StackPanel></ScrollViewer>
    </Grid>
