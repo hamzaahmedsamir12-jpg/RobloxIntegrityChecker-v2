@@ -14,7 +14,7 @@ Assert(!RobloxAuthenticodeVerifier.IsRobloxPublisherSubject("CN=Roblox Corporati
 
 var report = new ScanReport
 {
-    ToolVersion = "4.0",
+    ToolVersion = "5.0",
     ScanMode = "Full PC scan",
     FilesVisited = 1234,
     FixedDrivesInspected = 1,
