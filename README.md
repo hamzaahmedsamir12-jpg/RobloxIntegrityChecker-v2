@@ -1,4 +1,4 @@
-# Roblox Integrity Checker v2
+# Roblox Integrity Checker 3.0
 
 A read-only Windows desktop investigation aid for voluntary, owner-authorized checks of Roblox-related local artifacts. It separates exact file-signature matches from weaker review leads. It does not determine whether a person cheated or issue bans.
 
@@ -46,7 +46,7 @@ This is endpoint triage, not a forensic anti-cheat verdict. It does not inspect 
 2. Download the `RobloxIntegrityChecker-v2-Windows-x64` artifact from the successful run.
 3. Extract it and launch `RobloxIntegrityChecker.exe`.
 
-## Live review and scan profiles (v2.4)
+## Live review and scan profiles (3.0)
 
 The app opens on **Live review**. Start a scan from any page and the live-review results stay visible while new observations arrive. Results are ordered by review context: loaded Roblox-module name/path matches are marked **Elevated**, running-process metadata matches are **Medium**, and generic filename/folder/startup matches remain **Low**. These are triage priorities, not proof or cheat verdicts.
 
@@ -55,3 +55,17 @@ Two scan profiles are available:
 - **Roblox-focused scan**: checks visible processes, accessible Roblox modules, and Roblox client configuration, while skipping the broad whole-PC, installed-app, startup, and registry sweeps.
 
 The results table exposes review priority and matched terms; selecting a row shows the source location and supporting evidence. Exact-hash verified detections remain possible only when independently validated entries with provenance are added to the curated catalog. The catalog remains empty in this build, so heuristic matches will not be labelled as verified detections.
+
+
+## Version 3.0 additions
+
+- Added a standalone HTML investigation report with a responsive dark layout and print-friendly styling.
+- HTML output escapes report-provided text before inserting it into markup, to prevent evidence strings from being interpreted as HTML.
+- HTML reports include scan mode, timestamps, privacy-omitted computer name, catalog state, evidence summaries, individual observations, and known limitations.
+- Added transparent fixed-drive filename-pass metrics: ready fixed drives inspected, files visited, filename keyword matches, inaccessible folders, and additional matches omitted from the detailed findings list.
+- Coverage metrics are explicitly limited to the accessible fixed-drive filename/folder metadata pass. They are not a percentage of the whole computer and do not imply full forensic coverage.
+- HTML, JSON and TXT exports are available after a completed scan. Review a report before sharing because evidence can include local paths and program metadata.
+
+## Build artifact (3.0)
+
+The GitHub Actions workflow publishes the self-contained Windows x64 application as `RobloxIntegrityChecker-v3-Windows-x64`.
