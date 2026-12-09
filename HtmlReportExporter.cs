@@ -57,7 +57,7 @@ ul{padding-left:22px}.notice{border-left:3px solid var(--amber);padding:10px 14p
                 .Append(Meta("Keyword-based cheat flags", "Disabled"))
                 .Append(Meta("Inaccessible folders", report.InaccessibleFolders.ToString("N0")))
                 .Append(Meta("Additional matches omitted", "0"))
-                .Append("</div><p class=\"muted\">Coverage counts show files visited during exact-hash checks. Protected and inaccessible locations are not included.</p>");
+                .Append("</div><p class=\"muted\">Files visited counts regular files enumerated in the selected scan scope. SHA-256 hashing is limited to supported executable file types and runs only when verified catalog entries are loaded. Excluded system locations, reparse points, and inaccessible folders are not covered.</p>");
         }
         else
             html.Append("<p class=\"muted\">The Roblox-focused profile checks Roblox-related locations only. It does not scan every file on fixed drives.</p>");

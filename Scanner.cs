@@ -230,16 +230,32 @@ public sealed class Scanner
                 foreach (var file in info.EnumerateFiles())
                 {
                     _cancellationToken.ThrowIfCancellationRequested();
+                    if (!IsRegularFile(file.FullName))
+                        continue;
+
                     visited++;
                     CheckVerifiedSignature(file.FullName, "Roblox local data folder");
 
+                    if (!IsRegularFile(file.FullName))
+                        continue;
+
                     if (file.Name.Equals("ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
                     {
-                        Add("Clean", "Roblox settings", "Client settings file found",
-                            $"Path={file.FullName}; Size={file.Length:N0} bytes; SHA256={HashFile(file.FullName)}",
-                            "A Roblox settings file is present. Its presence does not mean the file contains a cheat; settings names and values are not used as cheat detections.",
-                            confidence: "Informational",
-                            action: "No action is needed based on the file's presence alone.");
+                        try
+                        {
+                            long size = new FileInfo(file.FullName).Length;
+                            string settingsHash = HashFile(file.FullName, _cancellationToken);
+                            Add("Clean", "Roblox settings", "Client settings file found",
+                                $"Path={file.FullName}; Size={size:N0} bytes; SHA256={settingsHash}",
+                                "A Roblox settings file is present. Its presence does not mean the file contains a cheat; settings names and values are not used as cheat detections.",
+                                confidence: "Informational",
+                                action: "No action is needed based on the file's presence alone.");
+                        }
+                        catch (OperationCanceledException) { throw; }
+                        catch (Exception ex)
+                        {
+                            _log($"Could not record Roblox settings file metadata: {ex.GetType().Name}");
+                        }
                     }
                 }
 
@@ -276,10 +292,32 @@ public sealed class Scanner
             "PerfLogs", "Config.Msi", "MSOCache", "$WinREAgent"
         ];
 
-        foreach (var drive in DriveInfo.GetDrives().Where(d =>
-                     d.DriveType == DriveType.Fixed && d.IsReady))
+        DriveInfo[] drives;
+        try
+        {
+            drives = DriveInfo.GetDrives();
+        }
+        catch (Exception ex)
+        {
+            _log($"Could not enumerate fixed drives: {ex.GetType().Name}");
+            return;
+        }
+
+        foreach (var drive in drives)
         {
             _cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                    continue;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                inaccessibleFolders++;
+                _log($"Could not inspect drive readiness: {ex.GetType().Name}");
+                continue;
+            }
+
             _fixedDrivesInspected++;
             _log($"Checking executable hashes on {drive.Name}.");
             var pending = new Stack<string>();
@@ -298,10 +336,13 @@ public sealed class Scanner
                     foreach (var file in info.EnumerateFiles())
                     {
                         _cancellationToken.ThrowIfCancellationRequested();
+                        if (!IsRegularFile(file.FullName))
+                            continue;
+
                         filesVisited++;
                         CheckVerifiedSignature(file.FullName, "Full fixed-drive executable scan");
                         if (filesVisited % 5000 == 0)
-                            _progress(55, $"Checking verified file hashes: {filesVisited:N0} files visited");
+                            _progress(55, $"Enumerating files for verified hash checks: {filesVisited:N0} files visited");
                     }
 
                     foreach (var child in info.EnumerateDirectories())
@@ -337,32 +378,70 @@ public sealed class Scanner
     private void CheckVerifiedSignature(string path, string source)
     {
         if (VerifiedCheatSignatureCatalog.Count == 0 ||
+            string.IsNullOrWhiteSpace(path) ||
             !VerifiedCheatSignatureCatalog.IsCandidate(path) ||
-            !_signatureCheckedPaths.Add(path) ||
             !File.Exists(path))
             return;
 
         try
         {
-            string sha256 = HashFile(path);
+            _cancellationToken.ThrowIfCancellationRequested();
+
+            // Never follow file-level symbolic links/reparse points outside the scan scope.
+            var attributes = File.GetAttributes(path);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                return;
+
+            string fullPath = Path.GetFullPath(path);
+            if (!_signatureCheckedPaths.Add(fullPath))
+                return;
+
+            string sha256 = HashFile(fullPath, _cancellationToken);
             if (!VerifiedCheatSignatureCatalog.TryMatch(sha256, out var signature))
                 return;
 
             Add("Detected", "Verified file signature", "Verified cheat-related file signature match",
-                $"Path={path}; SHA256={sha256}; Match={signature.Name}; Catalog={VerifiedCheatSignatureCatalog.Version}; Source={signature.Source}; Reference={signature.Reference}; VerifiedOn={signature.VerifiedOn}; Scan source={source}",
+                $"Path={fullPath}; SHA256={sha256}; Match={signature.Name}; Catalog={VerifiedCheatSignatureCatalog.Version}; Source={signature.Source}; Reference={signature.Reference}; VerifiedOn={signature.VerifiedOn}; Scan source={source}",
                 "The file's SHA-256 exactly matches an entry in the local curated signature catalog. This identifies the file bytes as a known catalogued artifact; it does not prove the file was executed or used to cheat in a Roblox session.",
                 confidence: "Exact hash match",
                 action: "Preserve the report and have moderators review the match and its provenance with the computer owner. Do not automatically ban or delete the file.",
                 indicatorType: "Verified cheat signature");
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) { _log($"Could not hash candidate {Path.GetFileName(path)}: {ex.GetType().Name}"); }
     }
 
-    private static string HashFile(string path)
+    private static bool IsRegularFile(string path)
     {
-        using var sha = SHA256.Create();
-        using var stream = File.OpenRead(path);
-        return Convert.ToHexString(sha.ComputeHash(stream));
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            return (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0;
+        }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException) { return false; }
+        catch (System.Security.SecurityException) { return false; }
+    }
+
+    private static string HashFile(string path, CancellationToken cancellationToken)
+    {
+        using var stream = new FileStream(
+            path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            bufferSize: 128 * 1024, FileOptions.SequentialScan);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[128 * 1024];
+
+        int bytesRead;
+        while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            hash.AppendData(buffer, 0, bytesRead);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
     private static string Trim(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }

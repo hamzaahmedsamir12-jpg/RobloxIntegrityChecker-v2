@@ -25,7 +25,7 @@ This is deliberate. Fake or guessed hashes would make the app look stronger whil
 - Visible running processes and their executable paths.
 - Modules Windows allows the app to see inside Roblox processes.
 - Roblox client settings files.
-- If the verified signature catalog contains entries, executable files on accessible local fixed drives are checked against those exact hashes.
+- If the verified signature catalog contains entries, supported executable files on accessible local fixed drives are checked against those exact hashes. The pass excludes Windows, Recovery, Recycle Bin, System Volume Information, and selected setup/recovery folders, and does not follow reparse-point files or directories.
 
 ### Roblox-focused scan
 - Visible running processes and their executable paths.
@@ -61,7 +61,7 @@ This is a .NET 8 WPF desktop app for Windows. GitHub Actions builds a self-conta
 
 ## Limits
 
-This is a local file-checking tool, not a complete anti-cheat or forensic system. It does not inspect arbitrary process memory, remote handles, remote threads, manual-mapped images, hardware breakpoints, inline hooks, network traffic, or Roblox server-side gameplay. Windows access rules can hide some running modules. Protected system folders, inaccessible folders, network drives, and removable drives are not included in the full fixed-drive scan.
+This is a local file-checking tool, not a complete anti-cheat or forensic system. It does not inspect arbitrary process memory, remote handles, remote threads, manual-mapped images, hardware breakpoints, inline hooks, network traffic, or Roblox server-side gameplay. Windows access rules can hide some running modules. The full fixed-drive pass excludes Windows, Recovery, Recycle Bin, System Volume Information, PerfLogs, Config.Msi, MSOCache, and $WinREAgent; it also skips reparse points, inaccessible folders, network drives, and removable drives.
 
 An exact hash match identifies the file bytes. It does not prove the file was launched or used during a Roblox session. Renamed files with unchanged bytes still match; modified files have different hashes and will not match.
 

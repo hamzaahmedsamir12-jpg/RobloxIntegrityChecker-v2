@@ -379,7 +379,7 @@ public partial class MainWindow : Window
         int selectedFilter = FindingFilterCombo?.SelectedIndex ?? 0;
         var matches = _items.Where(f =>
             (selectedFilter == 0 ||
-             (selectedFilter == 1 && f.IndicatorType == "Verified cheat signature") ||
+             (selectedFilter == 1 && DetectionPolicy.IsConfirmedCheat(f.Severity, f.IndicatorType)) ||
              (selectedFilter == 2 && f.Severity == "Clean")) &&
             (string.IsNullOrWhiteSpace(query) ||
              $"{f.Severity} {f.Category} {f.Title} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
@@ -419,6 +419,8 @@ public partial class MainWindow : Window
                 {
                     // Hide legacy heuristic flags from older reports. Version 4.0
                     // keeps only informational notes and exact verified matches.
+                    report.Findings ??= new List<Finding>();
+                    report.Limitations ??= new List<string>();
                     report.Findings = report.Findings
                         .Where(x => DetectionPolicy.ShouldRecord(x.Severity, x.IndicatorType))
                         .ToList();
@@ -668,7 +670,7 @@ public partial class MainWindow : Window
             builder.AppendLine("Keyword-based cheat flags: Disabled (strict detection only)");
             builder.AppendLine($"Inaccessible folders: {report.InaccessibleFolders:N0}");
             builder.AppendLine("Only exact matches to verified file signatures count as confirmed cheats.");
-            builder.AppendLine("Coverage counts apply only to the accessible fixed-drive filename/folder metadata pass.");
+            builder.AppendLine("Files visited counts regular files enumerated in this scan's selected scope. SHA-256 hashing is limited to supported executable file types and only runs when verified catalog entries are loaded.");
             builder.AppendLine();
             builder.AppendLine("LIMITATIONS");
 

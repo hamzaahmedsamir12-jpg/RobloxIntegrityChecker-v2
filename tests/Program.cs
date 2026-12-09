@@ -41,6 +41,12 @@ Assert(!DetectionPolicy.ShouldRecord("Suspicious", "Review lead"),
     "Unverified review leads must be excluded from strict results.");
 Assert(DetectionPolicy.ShouldRecord("Clean", "Observation"),
     "Normal scan notes should remain available.");
+Assert(DetectionPolicy.ShouldRecord("Detected", "Verified cheat signature"),
+    "An exact verified signature should remain recordable.");
+Assert(!DetectionPolicy.ShouldRecord("Detected", "Observation"),
+    "A detection label without a verified signature must never be recorded.");
+Assert(!DetectionPolicy.ShouldRecord("Suspicious", "Verified cheat signature"),
+    "A signature label without the detected severity must never be recorded.");
 
 string html = HtmlReportExporter.Build(report);
 Assert(html.Contains("Files visited"), "Coverage section is missing.");
@@ -50,6 +56,8 @@ Assert(!html.Contains("<script>alert('title')</script>"), "Untrusted title rende
 Assert(!html.Contains("<img src=x"), "Untrusted evidence rendered as HTML.");
 Assert(html.Contains("does not prove") || html.Contains("not proof"), "Interpretation warning is missing.");
 Assert(html.Contains("Confirmed cheat matches"), "Strict detection summary is missing.");
+Assert(html.Contains("Files visited counts regular files enumerated"),
+    "Coverage explanation does not match the scanner's file counter.");
 
 var json = System.Text.Json.JsonSerializer.Serialize(report);
 var roundTrip = System.Text.Json.JsonSerializer.Deserialize<ScanReport>(json);
