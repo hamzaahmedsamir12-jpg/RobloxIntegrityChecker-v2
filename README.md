@@ -37,3 +37,17 @@ This is endpoint triage, not a forensic anti-cheat verdict. It does not inspect 
 2. Open **Actions** and run **Build portable Windows app**.
 3. Download the `RobloxIntegrityChecker-Windows-x64` artifact from the successful run.
 4. Extract it and launch `RobloxIntegrityChecker.exe`.
+
+
+## Version 3 development branch
+
+The `v3-rebuild` branch introduces a conservative inspection engine and a small self-test suite for its deterministic indicator rules. Version 3 focuses on explainable evidence and intentionally avoids treating unsigned modules, arbitrary registry names, or named-pipe names as standalone suspicious verdicts.
+
+### Version 3 scope
+
+- Read-only observation of Roblox-named process metadata.
+- Read-only inspection of Roblox-local `ClientAppSettings.json` files, including SHA-256 evidence hashes.
+- Conservative keyword rules that produce low-confidence review leads only.
+- Self-tests for the deterministic rule layer, run by the Windows build workflow.
+
+Version 3 is an initial rebuild milestone, not a claim of complete detection coverage. It does not inspect process memory, prove cheating, or automatically accuse, ban, or modify files. The existing `main` branch is unchanged; review and validate the v3 branch before merging.

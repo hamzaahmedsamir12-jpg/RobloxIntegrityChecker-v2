@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace RobloxIntegrityChecker;
 
@@ -13,10 +14,84 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Opacity = 0;
+        Loaded += (_, _) =>
+        {
+            var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+            BeginAnimation(OpacityProperty, fadeIn);
+        };
         FindingsGrid.ItemsSource = _items;
         FindingsGrid.SelectionChanged += (_, _) => ShowSelected();
-        Log("Application ready. Standard user permissions are sufficient for the supported read-only checks.");
+        Log("Application ready — version 3 conservative inspection engine.");
         Log("Important: a clean result does not prove a client is unmodified. Findings are leads, not proof of cheating.");
+    }
+
+    private void SetNavigation(string page)
+    {
+        PageTitle.Text = page switch
+        {
+            "Dashboard" => "Security Overview",
+            "Scanner" => "System Scanner",
+            "Findings" => "Investigation Findings",
+            _ => page
+        };
+
+        var buttons = new[] { DashboardNavButton, ScannerNavButton, FindingsNavButton,
+                              HistoryNavButton, SettingsNavButton };
+        foreach (var button in buttons)
+            button.Background = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#1B2B43"));
+
+        var selected = page switch
+        {
+            "Dashboard" => DashboardNavButton,
+            "Scanner" => ScannerNavButton,
+            "Findings" => FindingsNavButton,
+            "History" => HistoryNavButton,
+            _ => SettingsNavButton
+        };
+        selected.Background = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#19345A"));
+    }
+
+    private void DashboardNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Dashboard");
+        StatusText.Text = "DASHBOARD — OVERVIEW";
+        ScanButton.Focus();
+    }
+
+    private void ScannerNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Scanner");
+        StatusText.Text = "SCANNER — READY TO INSPECT THIS DEVICE";
+        ScanButton.Focus();
+    }
+
+    private void FindingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Findings");
+        StatusText.Text = $"FINDINGS — {_items.Count} OBSERVATION(S) IN CURRENT REPORT";
+        FindingsGrid.Focus();
+    }
+
+    private void HistoryNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("History");
+        MessageBox.Show(
+            "No saved investigation history is available yet. Reports are currently kept for this app session only. Export a report to save it permanently.",
+            "Investigation history", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void SettingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Settings");
+        MessageBox.Show(
+            "Inspection settings\n\nMode: Read-only local inspection\nAutomatic actions: Disabled\nAutomatic cheat confirmations: Disabled\n\nThe scanner checks the limited evidence sources documented in the project. Findings are review leads, not proof of cheating.",
+            "Settings", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void Log(string message)
@@ -33,7 +108,7 @@ public partial class MainWindow : Window
         ScanButton.IsEnabled = false;
         ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = false;
         _items.Clear(); DetailsBox.Clear(); ScanProgress.Value = 0;
-        var scanner = new Scanner(Log, (v, s) => Dispatcher.Invoke(() =>
+        var scanner = new ScannerV3(Log, (v, s) => Dispatcher.Invoke(() =>
         { ScanProgress.Value = v; ProgressText.Text = $"{v}%"; StatusText.Text = s; }));
         try
         {
@@ -58,9 +133,9 @@ public partial class MainWindow : Window
 
     private void UpdateCounts()
     {
-        CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
+        CleanCount.Text = _items.Count(x => x.Severity == "Informational").ToString();
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
-        DetectedCount.Text = "—";
+        DetectedCount.Text = _lastReport == null ? "0" : (_lastReport.SettingsFilesInspected + _lastReport.RobloxFilesInspected).ToString();
     }
 
     private void ShowSelected()
