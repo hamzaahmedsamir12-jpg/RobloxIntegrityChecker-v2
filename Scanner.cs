@@ -10,18 +10,26 @@ public sealed class Scanner
 {
     private readonly Action<string> _log;
     private readonly Action<int, string> _progress;
+    private readonly Action<Finding>? _findingAdded;
     private readonly List<Finding> _findings = new();
     private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationToken _cancellationToken;
 
-    // Keep the keyword set focused: generic terms such as "inject" and "unlocker"
-    // create too many unrelated matches in ordinary developer and utility software.
+    // File/process-name indicators are intentionally treated as review leads only.
+    // Avoid very short or common terms that create excessive false positives.
     private static readonly string[] SuspiciousTerms =
-        ["executor", "exploit", "cheat", "script-hub", "lua-mod"];
+    [
+        "script-executor", "lua-executor", "roblox-hack", "rbx-exploit",
+        "silent-aim", "script-hub", "mod-menu", "speedhack", "flyhack",
+        "wallhack", "autofarm", "aimbot", "executor", "exploit", "cheat",
+        "noclip", "lua-mod"
+    ];
 
-    public Scanner(Action<string> log, Action<int, string> progress)
+    public Scanner(Action<string> log, Action<int, string> progress, Action<Finding>? findingAdded = null)
     {
-        _log = log; _progress = progress;
+        _log = log;
+        _progress = progress;
+        _findingAdded = findingAdded;
     }
 
     public async Task<ScanReport> RunAsync(CancellationToken cancellationToken = default)
@@ -75,9 +83,23 @@ public sealed class Scanner
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
         string indicatorType = "Observation")
     {
-        _findings.Add(new Finding { Severity = severity, Category = category, Title = title,
-            Evidence = evidence, Explanation = explanation, AdvantageContext = advantage,
-            Confidence = confidence, RecommendedAction = action, IndicatorType = indicatorType });
+        var finding = new Finding
+        {
+            Severity = severity,
+            Category = category,
+            Title = title,
+            Evidence = evidence,
+            Explanation = explanation,
+            AdvantageContext = advantage,
+            Confidence = confidence,
+            RecommendedAction = action,
+            IndicatorType = indicatorType
+        };
+
+        _findings.Add(finding);
+        try { _findingAdded?.Invoke(finding); }
+        catch (Exception ex) { _log($"Live finding update unavailable: {ex.GetType().Name}"); }
+
         _log($"[{severity.ToUpperInvariant()} / {confidence} confidence] {category}: {title} — {Trim(evidence, 180)}");
     }
 
