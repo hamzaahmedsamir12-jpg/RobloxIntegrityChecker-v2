@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         Log("Application ready. Standard user permissions are sufficient for supported checks.");
         Log("Read-only inspection only. Findings are indicators, not proof of cheating or malware.");
         Navigate("CheatDetection");
+        UpdateCatalogStatus();
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -96,7 +97,7 @@ public partial class MainWindow : Window
             "Dashboard" => "Overview",
             "Scanner" => "Scanner",
             "Findings" => "Investigation findings",
-            "CheatDetection" => "Cheat detection",
+            "CheatDetection" => "Live review",
             "History" => "Scan history",
             _ => "Settings"
         };
@@ -106,7 +107,7 @@ public partial class MainWindow : Window
             "Dashboard" => "Your local Roblox integrity workspace",
             "Scanner" => "Run and monitor a transparent, read-only inspection",
             "Findings" => "Search and review every observation from the selected scan",
-            "CheatDetection" => "Review potential cheat-related matches from the scan",
+            "CheatDetection" => "The most relevant matches stay visible while a scan runs",
             "History" => "Reopen previous inspections stored on this computer",
             _ => "Control local storage and understand inspection limitations"
         };
@@ -143,7 +144,7 @@ public partial class MainWindow : Window
     {
         if (!ScanButton.IsEnabled || !DetectionScanButton.IsEnabled) return;
 
-        bool keepDetectionPageVisible = CheatDetectionPage.Visibility == Visibility.Visible;
+        bool fullPcScan = ScanModeCombo.SelectedIndex != 1;
         _lastReport = null;
         ScanButton.IsEnabled = false;
         DetectionScanButton.IsEnabled = false;
@@ -164,8 +165,8 @@ public partial class MainWindow : Window
         DetectionProgressText.Text = "0%";
         DetectionStatusText.Text = "Preparing read-only inspection…";
 
-        if (!keepDetectionPageVisible)
-            Navigate("Scanner");
+        // Always keep the results-first page visible so findings appear immediately.
+        Navigate("CheatDetection");
 
         var timer = Stopwatch.StartNew();
         var scanner = new Scanner(Log, (value, status) => Dispatcher.Invoke(() =>
@@ -181,7 +182,7 @@ public partial class MainWindow : Window
         {
             _items.Add(finding);
             UpdateCounts();
-        }));
+        }), fullPcScan: fullPcScan);
 
         try
         {
@@ -195,7 +196,7 @@ public partial class MainWindow : Window
             DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = true;
 
             StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
-            DetectionStatusText.Text = $"Completed — {_lastReport.Findings.Count:N0} observations recorded.";
+            DetectionStatusText.Text = $"{_lastReport.ScanMode} completed — {_lastReport.Findings.Count:N0} observations recorded.";
             DetectionProgressBar.Value = 100;
             DetectionProgressText.Text = "100%";
             DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
@@ -255,6 +256,15 @@ public partial class MainWindow : Window
         return $"{Math.Max(0, duration.Seconds)}.{duration.Milliseconds / 100}s";
     }
 
+    private void UpdateCatalogStatus()
+    {
+        if (CatalogStatusText == null) return;
+        int count = VerifiedCheatSignatureCatalog.Count;
+        CatalogStatusText.Text = count == 0
+            ? "Verified hash catalog: 0 entries. Exact-hash verification is unavailable in this build; matches will remain review leads."
+            : $"Verified hash catalog: {count:N0} independently documented signature(s) loaded.";
+    }
+
     private void UpdateCounts()
     {
         // These are counts of recorded observations, not files scanned or confirmed malware.
@@ -271,12 +281,21 @@ public partial class MainWindow : Window
     private void RefreshCheatIndicators()
     {
         if (CheatDetectionGrid == null) return;
+        var previouslySelected = CheatDetectionGrid.SelectedItem as Finding;
         _cheatIndicators.Clear();
-        foreach (var finding in _items.Where(IsDetectionPageItem))
+        foreach (var finding in _items.Where(IsDetectionPageItem)
+                     .OrderBy(f => f.ReviewPriority == "Exact match" ? 0 : f.ReviewPriority == "Elevated" ? 1 : f.ReviewPriority == "Medium" ? 2 : 3)
+                     .ThenByDescending(f => f.Timestamp))
             _cheatIndicators.Add(finding);
         CheatIndicatorCount.Text = _cheatIndicators.Count(x => x.IndicatorType is "Review lead" or "Cheat-related indicator").ToString();
         VerifiedCheatCount.Text = _cheatIndicators.Count(x => x.IndicatorType == "Verified cheat signature").ToString();
         ApplyCheatFilter();
+
+        // Keep the user's selection during live updates; otherwise open the highest-priority result.
+        if (previouslySelected != null && CheatDetectionGrid.Items.Contains(previouslySelected))
+            CheatDetectionGrid.SelectedItem = previouslySelected;
+        else if (CheatDetectionGrid.Items.Count > 0)
+            CheatDetectionGrid.SelectedIndex = 0;
 
         if (_cheatIndicators.Count == 0)
             CheatDetectionDetailsBox.Text = "No review leads or verified signature matches were recorded. This does not prove the PC is clean.";
@@ -309,8 +328,11 @@ public partial class MainWindow : Window
         if (CheatDetectionGrid.SelectedItem is not Finding f) return;
         CheatDetectionDetailsBox.Text =
             $"Result type: {f.IndicatorType}{Environment.NewLine}" +
+            $"Review priority: {f.ReviewPriority}{Environment.NewLine}" +
             $"Indicator: {f.Title}{Environment.NewLine}" +
             $"Source: {f.Category}{Environment.NewLine}" +
+            $"Matched terms: {(string.IsNullOrWhiteSpace(f.MatchedTerms) ? "Not applicable" : f.MatchedTerms)}{Environment.NewLine}" +
+            $"Location: {(string.IsNullOrWhiteSpace(f.SourcePath) ? "Not recorded" : f.SourcePath)}{Environment.NewLine}" +
             $"Observation type: {f.Severity}{Environment.NewLine}" +
             $"Confidence: {f.Confidence}{Environment.NewLine}" +
             $"Observed: {f.Timestamp:g}{Environment.NewLine}{Environment.NewLine}" +

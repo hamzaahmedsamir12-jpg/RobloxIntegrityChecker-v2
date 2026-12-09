@@ -45,3 +45,13 @@ This is endpoint triage, not a forensic anti-cheat verdict. It does not inspect 
 1. Open **Actions** and run **Build portable Windows app**.
 2. Download the `RobloxIntegrityChecker-v2-Windows-x64` artifact from the successful run.
 3. Extract it and launch `RobloxIntegrityChecker.exe`.
+
+## Live review and scan profiles (v2.4)
+
+The app opens on **Live review**. Start a scan from any page and the live-review results stay visible while new observations arrive. Results are ordered by review context: loaded Roblox-module name/path matches are marked **Elevated**, running-process metadata matches are **Medium**, and generic filename/folder/startup matches remain **Low**. These are triage priorities, not proof or cheat verdicts.
+
+Two scan profiles are available:
+- **Full PC scan**: read-only Roblox checks plus accessible fixed-drive filename/folder metadata, installed-app metadata, startup entries, selected registry locations, and named-pipe names.
+- **Roblox-focused scan**: checks visible processes, accessible Roblox modules, and Roblox client configuration, while skipping the broad whole-PC, installed-app, startup, and registry sweeps.
+
+The results table exposes review priority and matched terms; selecting a row shows the source location and supporting evidence. Exact-hash verified detections remain possible only when independently validated entries with provenance are added to the curated catalog. The catalog remains empty in this build, so heuristic matches will not be labelled as verified detections.

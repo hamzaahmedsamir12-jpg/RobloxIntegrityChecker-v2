@@ -11,6 +11,7 @@ public sealed class Scanner
     private readonly Action<string> _log;
     private readonly Action<int, string> _progress;
     private readonly Action<Finding>? _findingAdded;
+    private readonly bool _fullPcScan;
     private readonly List<Finding> _findings = new();
     private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationToken _cancellationToken;
@@ -25,11 +26,12 @@ public sealed class Scanner
         "noclip", "lua-mod"
     ];
 
-    public Scanner(Action<string> log, Action<int, string> progress, Action<Finding>? findingAdded = null)
+    public Scanner(Action<string> log, Action<int, string> progress, Action<Finding>? findingAdded = null, bool fullPcScan = true)
     {
         _log = log;
         _progress = progress;
         _findingAdded = findingAdded;
+        _fullPcScan = fullPcScan;
     }
 
     public async Task<ScanReport> RunAsync(CancellationToken cancellationToken = default)
@@ -37,7 +39,16 @@ public sealed class Scanner
         _cancellationToken = cancellationToken;
         _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
-        var report = new ScanReport { StartedAt = DateTime.Now, SignatureCatalogVersion = VerifiedCheatSignatureCatalog.Version, SignatureCatalogEntryCount = VerifiedCheatSignatureCatalog.Count };
+        var report = new ScanReport
+        {
+            StartedAt = DateTime.Now,
+            SignatureCatalogVersion = VerifiedCheatSignatureCatalog.Version,
+            SignatureCatalogEntryCount = VerifiedCheatSignatureCatalog.Count,
+            ScanMode = _fullPcScan ? "Full PC scan" : "Roblox-focused scan",
+            Scope = _fullPcScan
+                ? "Voluntary, read-only inspection of accessible local fixed-drive filename/folder metadata, selected Roblox files/modules, processes, installed-app and startup metadata, and selected registry locations. Findings are leads, not proof of cheating."
+                : "Voluntary, read-only Roblox-focused inspection of visible processes, accessible Roblox process modules, and the local Roblox client configuration folder. Whole-PC filename, installed-app, startup, and broad registry sweeps were skipped. Findings are leads, not proof of cheating."
+        };
         _signatureCheckedPaths.Clear();
         if (VerifiedCheatSignatureCatalog.Count == 0)
             Add("Clean", "Detection coverage", "Verified signature catalog is empty",
@@ -57,16 +68,24 @@ public sealed class Scanner
             _progress(48, "Inspecting Roblox client files and FastFlag overrides");
             ScanRobloxFiles();
             _cancellationToken.ThrowIfCancellationRequested();
-            _progress(55, "Scanning accessible folders across local fixed drives");
-            ScanWholePcFileNames();
-            _cancellationToken.ThrowIfCancellationRequested();
-            _progress(76, "Reviewing installed applications and startup entries");
-            ScanInstalledApplications();
-            ScanStartupEntries();
-            _cancellationToken.ThrowIfCancellationRequested();
-            _progress(88, "Inspecting registry and named-pipe indicators");
-            ScanRegistry();
-            ScanNamedPipes();
+            if (_fullPcScan)
+            {
+                _progress(55, "Scanning accessible folders across local fixed drives");
+                ScanWholePcFileNames();
+                _cancellationToken.ThrowIfCancellationRequested();
+                _progress(76, "Reviewing installed applications and startup entries");
+                ScanInstalledApplications();
+                ScanStartupEntries();
+                _cancellationToken.ThrowIfCancellationRequested();
+                _progress(88, "Inspecting registry and named-pipe indicators");
+                ScanRegistry();
+                ScanNamedPipes();
+            }
+            else
+            {
+                _progress(88, "Roblox-focused checks complete; broad PC locations were skipped");
+                _log("Roblox-focused scan selected. Whole-PC filename, installed-app, startup, and broad registry checks were skipped.");
+            }
             _cancellationToken.ThrowIfCancellationRequested();
             _progress(96, "Finalizing evidence");
         });
@@ -79,9 +98,12 @@ public sealed class Scanner
 
     private static int SeverityRank(string s) => s switch { "Detected" => 3, "Suspicious" => 2, "Clean" => 1, _ => 0 };
 
+    private static string GetMatchedTerms(string value) =>
+        string.Join(", ", SuspiciousTerms.Where(term => value.Contains(term, StringComparison.OrdinalIgnoreCase)));
+
     private void Add(string severity, string category, string title, string evidence, string explanation,
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
-        string indicatorType = "Observation")
+        string indicatorType = "Observation", string sourcePath = "", string matchedTerms = "", string reviewPriority = "Low")
     {
         var finding = new Finding
         {
@@ -93,7 +115,10 @@ public sealed class Scanner
             AdvantageContext = advantage,
             Confidence = confidence,
             RecommendedAction = action,
-            IndicatorType = indicatorType
+            IndicatorType = indicatorType,
+            ReviewPriority = indicatorType == "Verified cheat signature" ? "Exact match" : reviewPriority,
+            SourcePath = sourcePath,
+            MatchedTerms = matchedTerms
         };
 
         _findings.Add(finding);
@@ -133,7 +158,7 @@ public sealed class Scanner
                     Add("Suspicious", "Process", "Process metadata matches a broad tampering heuristic",
                         $"PID={p.Id}; Name={name}; Path={path}; Window={title}",
                         "The process name, path, or window title contains a term sometimes associated with modification tools. This is a weak lead: names and window titles are user-controlled and do not prove that the process interacted with Roblox.",
-                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.", indicatorType: "Review lead");
+                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.", indicatorType: "Review lead", sourcePath: path, matchedTerms: GetMatchedTerms(haystack), reviewPriority: "Medium");
                 }
             }
             catch (Exception ex) { _log($"Process enumeration limitation: {ex.GetType().Name}"); }
@@ -177,7 +202,7 @@ public sealed class Scanner
                                 "A module visible in the Roblox process has a name or path containing a review keyword. This is stronger context than a standalone filename on disk, but names remain user-controlled and do not prove the module altered gameplay. Certificate metadata is descriptive, not full trust validation.",
                                 confidence: "Review required",
                                 action: "Record the exact path and SHA-256 when available, then ask the computer owner to explain the module and have moderators review it. Do not delete or accuse based on this match alone.",
-                                indicatorType: "Review lead");
+                                indicatorType: "Review lead", sourcePath: path, matchedTerms: string.Join(", ", matchedTerms), reviewPriority: "Elevated");
                         }
                     }
                 }
@@ -253,7 +278,7 @@ public sealed class Scanner
                     Add("Suspicious", "Roblox data file", "Potentially relevant file name",
                         $"Path={f}; SHA256={SafeHash(f)}",
                         "The filename matches a broad heuristic. File contents and provenance require manual validation; a filename alone is not proof of execution or cheating.",
-                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.", indicatorType: "Review lead");
+                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.", indicatorType: "Review lead", sourcePath: f, matchedTerms: GetMatchedTerms(n), reviewPriority: "Low");
             }
         }
         catch (Exception ex) { _log($"Roblox directory scan limitation: {ex.Message}"); }
@@ -311,8 +336,8 @@ public sealed class Scanner
                         filesVisited++;
                         CheckVerifiedSignature(file.FullName, "PC-wide executable candidate");
                         string fileName = file.Name;
-                        if (SuspiciousTerms.Any(term =>
-                                fileName.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                        string fileMatchedTerms = GetMatchedTerms(fileName);
+                        if (!string.IsNullOrWhiteSpace(fileMatchedTerms))
                         {
                             matchesRecorded++;
                             if (matchesRecorded <= maxDetailedMatches)
@@ -336,7 +361,7 @@ public sealed class Scanner
                                     "A filename contains a broad keyword sometimes associated with modification tools. The report now records a SHA-256 fingerprint and available file-version/certificate metadata to help a reviewer identify the exact file. These metadata fields do not establish that the file is a cheat, that it ran, or that it interacted with Roblox.",
                                     confidence: "Low",
                                     action: "Verify the SHA-256 against a trusted, current source and review the publisher and file origin with the computer owner. Do not delete or accuse based on a keyword match.",
-                                    indicatorType: "Review lead");
+                                    indicatorType: "Review lead", sourcePath: file.FullName, matchedTerms: fileMatchedTerms, reviewPriority: "Low");
                             }
                         }
 
@@ -354,8 +379,8 @@ public sealed class Scanner
                             if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
                                 continue;
 
-                            if (SuspiciousTerms.Any(term =>
-                                    child.Name.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                            string folderMatchedTerms = GetMatchedTerms(child.Name);
+                            if (!string.IsNullOrWhiteSpace(folderMatchedTerms))
                             {
                                 matchesRecorded++;
                                 if (matchesRecorded <= maxDetailedMatches)
@@ -365,7 +390,7 @@ public sealed class Scanner
                                         "A folder name contains a broad keyword sometimes associated with modification tools. Folder names are user-controlled and do not establish that the folder contains a cheat or that any program ran.",
                                         confidence: "Low",
                                         action: "Review the folder contents with the computer owner. Do not delete it based on its name alone.",
-                                        indicatorType: "Review lead");
+                                        indicatorType: "Review lead", sourcePath: child.FullName, matchedTerms: folderMatchedTerms, reviewPriority: "Low");
                                 }
                             }
 
@@ -431,7 +456,7 @@ public sealed class Scanner
                             "Installed-app metadata contains a broad keyword. This is not a verdict: application names and installation paths can be misleading, and legitimate developer or utility software may match.",
                             confidence: "Low",
                             action: "Ask the computer owner what the application is and verify its publisher and origin.",
-                            indicatorType: "Review lead");
+                            indicatorType: "Review lead", sourcePath: installLocation, matchedTerms: GetMatchedTerms(combined), reviewPriority: "Low");
                     }
                     catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
                     {
@@ -474,7 +499,7 @@ public sealed class Scanner
                         "A Windows startup entry contains a broad keyword. Startup entries can belong to legitimate software; this does not prove that the program is malicious or cheats in Roblox.",
                         confidence: "Low",
                         action: "Review the entry with the computer owner and verify the referenced program before changing startup settings.",
-                        indicatorType: "Review lead");
+                        indicatorType: "Review lead", sourcePath: command, matchedTerms: GetMatchedTerms($"{valueName} {command}"), reviewPriority: "Low");
                 }
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -497,7 +522,7 @@ public sealed class Scanner
                     "A file in the current user's Startup folder matches a broad keyword. The name alone does not establish its purpose or behavior.",
                     confidence: "Low",
                     action: "Ask the owner about the item and verify its publisher before taking action.",
-                    indicatorType: "Review lead");
+                    indicatorType: "Review lead", sourcePath: file, matchedTerms: GetMatchedTerms(name), reviewPriority: "Low");
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)

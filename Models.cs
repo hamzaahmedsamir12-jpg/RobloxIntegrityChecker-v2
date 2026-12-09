@@ -5,6 +5,9 @@ public sealed class Finding
     public DateTime Timestamp { get; set; } = DateTime.Now;
     public string Severity { get; set; } = "Suspicious";
     public string IndicatorType { get; set; } = "Observation";
+    public string ReviewPriority { get; set; } = "Low";
+    public string SourcePath { get; set; } = "";
+    public string MatchedTerms { get; set; } = "";
     public string Category { get; set; } = "";
     public string Title { get; set; } = "";
     public string Evidence { get; set; } = "";
@@ -22,6 +25,7 @@ public sealed class ScanReport
     public string Scope { get; set; } = "Voluntary, read-only review of accessible local fixed-drive file and folder metadata (including hashes and available version/certificate details for keyword-matched files), installed-app and startup metadata, running processes, Roblox files/modules, and selected registry locations. Findings are leads, not proof of cheating.";
     public string ToolVersion { get; set; } = "2.3";
     public string SignatureCatalogVersion { get; set; } = "not loaded";
+    public string ScanMode { get; set; } = "Full PC scan";
     public int SignatureCatalogEntryCount { get; set; }
     public List<string> Limitations { get; set; } = new()
     {

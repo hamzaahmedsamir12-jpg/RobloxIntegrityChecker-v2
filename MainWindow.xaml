@@ -136,7 +136,7 @@
                     <Button x:Name="DashboardNav" Style="{StaticResource NavButton}" Content="◈    Overview" Click="DashboardNav_Click" Background="#1B385B" Foreground="White"/>
                     <Button x:Name="ScannerNav" Style="{StaticResource NavButton}" Content="⌕    Scanner" Click="ScannerNav_Click"/>
                     <Button x:Name="FindingsNav" Style="{StaticResource NavButton}" Content="▤    Findings" Click="FindingsNav_Click"/>
-                    <Button x:Name="CheatDetectionNav" Style="{StaticResource NavButton}" Content="⚑    Cheat detection" Click="CheatDetectionNav_Click"/>
+                    <Button x:Name="CheatDetectionNav" Style="{StaticResource NavButton}" Content="◉    Live review" Click="CheatDetectionNav_Click"/>
                     <Button x:Name="HistoryNav" Style="{StaticResource NavButton}" Content="◷    Scan history" Click="HistoryNav_Click"/>
                     <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Content="⚙    Settings" Click="SettingsNav_Click"/>
                 </StackPanel>
@@ -324,9 +324,10 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="CHEAT REVIEW • LIVE RESULTS" Foreground="#FFD27A" FontSize="10" FontWeight="Bold"/>
-                                    <TextBlock Text="Findings, as the scan discovers them." FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
-                                    <TextBlock Text="Review leads are clues from names and metadata. A verified file match requires an exact SHA-256 match in the curated signature catalog. Neither result proves that a player used a cheat in a game." Foreground="#D4C39E" TextWrapping="Wrap" MaxWidth="760" LineHeight="18"/>
+                                    <TextBlock Text="LIVE CHEAT REVIEW • RESULTS FIRST" Foreground="#FFD27A" FontSize="10" FontWeight="Bold"/>
+                                    <TextBlock Text="See the strongest leads as they appear." FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
+                                    <TextBlock Text="A loaded-module name match gets elevated review priority. Names, paths and hashes must be interpreted as evidence, not proof that someone cheated in a session." Foreground="#D4C39E" TextWrapping="Wrap" MaxWidth="760" LineHeight="18"/>
+                                <TextBlock x:Name="CatalogStatusText" Text="Verified hash catalog: checking…" Foreground="#E9C987" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Border Grid.Column="1" Background="#3A2D1B" BorderBrush="#A47A3C" BorderThickness="1" CornerRadius="13" Padding="17,10" VerticalAlignment="Center">
                                     <StackPanel>
@@ -339,7 +340,11 @@
                             </Grid>
                         </Border>
                         <WrapPanel Margin="0,10,0,0">
-                            <Button x:Name="DetectionScanButton" Content="▶  RUN FULL PC SCAN" Width="185" Height="40" Background="#267FE0" BorderBrush="#5BA9FF" Click="ScanButton_Click"/>
+                            <ComboBox x:Name="ScanModeCombo" Width="180" SelectedIndex="0" Margin="0,3,8,3" ToolTip="Full PC scan also checks accessible fixed-drive filenames, installed apps, startup entries and selected registry locations. Roblox-focused scan skips those broad checks.">
+                                <ComboBoxItem Content="Full PC scan"/>
+                                <ComboBoxItem Content="Roblox-focused scan"/>
+                            </ComboBox>
+                            <Button x:Name="DetectionScanButton" Content="▶  START SCAN" Width="145" Height="40" Background="#267FE0" BorderBrush="#5BA9FF" Click="ScanButton_Click"/>
                             <Button x:Name="DetectionCancelButton" Content="CANCEL" Width="100" Height="40" Margin="8,3,0,3" Click="CancelScanButton_Click" IsEnabled="False"/>
                             <Button x:Name="DetectionExportJsonButton" Content="EXPORT JSON" Height="40" Margin="8,3,0,3" Click="ExportJson_Click" IsEnabled="False"/>
                             <Button x:Name="DetectionExportTextButton" Content="EXPORT TXT" Height="40" Margin="8,3,0,3" Click="ExportText_Click" IsEnabled="False"/>
@@ -366,10 +371,11 @@
                         <Border Grid.Column="0" Background="#D9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="10" Margin="0,0,8,0">
                             <DataGrid x:Name="CheatDetectionGrid" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="CheatDetectionGrid_SelectionChanged">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="RESULT TYPE" Binding="{Binding IndicatorType}" Width="145"/>
+                                    <DataGridTextColumn Header="RESULT" Binding="{Binding IndicatorType}" Width="135"/>
+                                    <DataGridTextColumn Header="PRIORITY" Binding="{Binding ReviewPriority}" Width="90"/>
                                     <DataGridTextColumn Header="INDICATOR" Binding="{Binding Title}" Width="*"/>
                                     <DataGridTextColumn Header="SOURCE" Binding="{Binding Category}" Width="125"/>
-                                    <DataGridTextColumn Header="CONFIDENCE" Binding="{Binding Confidence}" Width="100"/>
+                                    <DataGridTextColumn Header="MATCHED TERMS" Binding="{Binding MatchedTerms}" Width="130"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
