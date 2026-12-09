@@ -1,8 +1,5 @@
-using Microsoft.Win32;
 using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
 
 namespace RobloxIntegrityChecker;
 
@@ -10,67 +7,128 @@ public sealed class Scanner
 {
     private readonly Action<string> _log;
     private readonly Action<int, string> _progress;
+    private readonly Action<Finding>? _findingAdded;
+    private readonly bool _fullPcScan;
     private readonly List<Finding> _findings = new();
+    private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _findingKeys = new(StringComparer.Ordinal);
+    private CancellationToken _cancellationToken;
+    private int _filesVisited;
+    private int _inaccessibleFolders;
+    private int _fixedDrivesInspected;
 
-    // Broad heuristics for names/paths. Deliberately not a product blacklist.
-    private static readonly string[] SuspiciousTerms =
-        ["executor", "inject", "exploit", "cheat", "script-hub", "lua-mod", "unlocker"];
-
-    // Narrowed: only terms that plausibly describe a cheat capability, not
-    // general rendering/physics/perf flags that appear in legitimate configs.
-    private static readonly string[] AdvantageFlagTerms =
-        ["teleport", "noclip", "no_clip", "hitbox", "fly"];
-
-    // Paths where unsigned modules are routine and not a useful signal.
-    private static readonly string[] KnownGoodModuleDirs =
-    [
-        Environment.GetFolderPath(Environment.SpecialFolder.System),
-        Environment.GetFolderPath(Environment.SpecialFolder.SystemX86),
-        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox")
-    ];
-
-    private const int MaxTopLevelFiles = 2000;
-
-    public Scanner(Action<string> log, Action<int, string> progress)
+    public Scanner(Action<string> log, Action<int, string> progress, Action<Finding>? findingAdded = null, bool fullPcScan = true)
     {
-        _log = log; _progress = progress;
+        _log = log;
+        _progress = progress;
+        _findingAdded = findingAdded;
+        _fullPcScan = fullPcScan;
     }
 
-    public async Task<ScanReport> RunAsync()
+    public async Task<ScanReport> RunAsync(CancellationToken cancellationToken = default)
     {
+        _cancellationToken = cancellationToken;
+        _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
-        var report = new ScanReport { StartedAt = DateTime.Now };
+        _findingKeys.Clear();
+        _filesVisited = _inaccessibleFolders = _fixedDrivesInspected = 0;
+        var report = new ScanReport
+        {
+            StartedAt = DateTime.Now,
+            SignatureCatalogVersion = VerifiedCheatSignatureCatalog.Version,
+            SignatureCatalogEntryCount = VerifiedCheatSignatureCatalog.Count,
+            ScanMode = _fullPcScan ? "Full PC scan" : "Roblox-focused scan",
+            Scope = _fullPcScan
+                ? "Read-only strict inspection of visible Roblox processes, accessible Roblox modules and local Roblox files. If a verified signature catalog is present, executable files on accessible fixed drives are checked for exact SHA-256 matches. Unverified keyword flags are ignored."
+                : "Read-only strict inspection of visible Roblox processes, accessible Roblox modules and local Roblox client files. Broad keyword sweeps are not used as cheat detections."
+        };
+        _signatureCheckedPaths.Clear();
+        if (VerifiedCheatSignatureCatalog.Count == 0)
+            Add("Clean", "Detection status", "Strict detection catalog is not configured",
+                $"Catalog version={VerifiedCheatSignatureCatalog.Version}; entries=0",
+                "This build only counts exact matches against a verified SHA-256 catalog. The catalog currently has no entries, so no file can be confirmed by this build. Unverified names and suspicious-looking settings are ignored, not counted as cheats.",
+                confidence: "Informational",
+                action: "A zero count means no catalog match was made. It is not proof that no cheat is present.");
         await Task.Run(() =>
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             _log("Starting read-only inspection.");
             ScanProcesses();
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(25, "Inspecting Roblox process modules");
             ScanRobloxModules();
-            _progress(48, "Inspecting Roblox client files and FastFlag overrides");
+            _cancellationToken.ThrowIfCancellationRequested();
+            _progress(48, "Checking Roblox files against verified signatures");
             ScanRobloxFiles();
-            _progress(68, "Inspecting Roblox-specific configuration only");
-            _progress(83, "Inspecting registry and named-pipe indicators");
-            ScanRegistry();
-            ScanNamedPipes();
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (_fullPcScan && VerifiedCheatSignatureCatalog.Count > 0)
+            {
+                _progress(55, "Checking executable files against verified cheat signatures");
+                ScanFixedDriveHashes();
+            }
+            else if (_fullPcScan)
+            {
+                _progress(88, "Strict scan complete; no broad keyword sweep was run");
+                _log("Whole-PC filename, installed-app, startup, registry and named-pipe keyword sweeps are disabled in strict mode. They create leads, not confirmed cheat detections.");
+            }
+            else
+            {
+                _progress(88, "Roblox-focused checks complete; broad PC locations were skipped");
+                _log("Roblox-focused scan selected. Whole-PC filename, installed-app, startup, and broad registry checks were skipped.");
+            }
+            _cancellationToken.ThrowIfCancellationRequested();
             _progress(96, "Finalizing evidence");
         });
+        report.FilesVisited = _filesVisited;
+        report.InaccessibleFolders = _inaccessibleFolders;
+        report.KeywordMatches = 0;
+        report.DetailedMatchesOmitted = 0;
+        report.FixedDrivesInspected = _fixedDrivesInspected;
         report.FinishedAt = DateTime.Now;
         report.Findings = _findings.OrderByDescending(x => SeverityRank(x.Severity)).ToList();
         _progress(100, "Scan complete");
-        _log($"Finished. {_findings.Count} finding(s) recorded.");
+        int confirmed = _findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType));
+        _log($"Finished. {confirmed:N0} confirmed cheat match(es); {_findings.Count:N0} scan note(s).");
         return report;
     }
 
-    private static int SeverityRank(string s) => s switch { "Suspicious" => 2, "Clean" => 1, _ => 0 };
+    private static int SeverityRank(string s) => s == "Detected" ? 2 : s == "Clean" ? 1 : 0;
 
     private void Add(string severity, string category, string title, string evidence, string explanation,
-        string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.")
+        string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
+        string indicatorType = "Observation", string sourcePath = "", string matchedTerms = "", string reviewPriority = "Low")
     {
-        _findings.Add(new Finding { Severity = severity, Category = category, Title = title,
-            Evidence = evidence, Explanation = explanation, AdvantageContext = advantage,
-            Confidence = confidence, RecommendedAction = action });
+        // Strict mode: ignore every unverified flag. Only exact catalog matches
+        // can appear as detections; normal scan notes remain informational.
+        if (!DetectionPolicy.ShouldRecord(severity, indicatorType))
+            return;
+
+        string identityMaterial = string.Join("|", category, title, sourcePath, evidence);
+        string evidenceKey = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identityMaterial)));
+        if (!_findingKeys.Add(evidenceKey))
+            return;
+
+        var finding = new Finding
+        {
+            EvidenceKey = evidenceKey,
+            Severity = severity,
+            Category = category,
+            Title = title,
+            Evidence = evidence,
+            Explanation = explanation,
+            AdvantageContext = advantage,
+            Confidence = confidence,
+            RecommendedAction = action,
+            IndicatorType = indicatorType,
+            ReviewPriority = indicatorType == "Verified cheat signature" ? "Exact match" : reviewPriority,
+            SourcePath = sourcePath,
+            MatchedTerms = matchedTerms
+        };
+
+        _findings.Add(finding);
+        try { _findingAdded?.Invoke(finding); }
+        catch (Exception ex) { _log($"Live finding update unavailable: {ex.GetType().Name}"); }
+
         _log($"[{severity.ToUpperInvariant()} / {confidence} confidence] {category}: {title} — {Trim(evidence, 180)}");
     }
 
@@ -80,13 +138,13 @@ public sealed class Scanner
         int robloxCount = 0;
         foreach (var p in Process.GetProcesses())
         {
+            _cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 string name = p.ProcessName;
                 string path = "";
                 try { path = p.MainModule?.FileName ?? ""; } catch { }
-                string title = "";
-                try { title = p.MainWindowTitle ?? ""; } catch { }
+                CheckVerifiedSignature(path, "Running process image");
                 bool isRoblox = name.Contains("Roblox", StringComparison.OrdinalIgnoreCase);
                 if (isRoblox)
                 {
@@ -96,14 +154,6 @@ public sealed class Scanner
                         "A Roblox-named process is running. This observation alone is not evidence of tampering.");
                 }
 
-                string haystack = $"{name} {path} {title}";
-                if (SuspiciousTerms.Any(t => haystack.Contains(t, StringComparison.OrdinalIgnoreCase)))
-                {
-                    Add("Suspicious", "Process", "Process metadata matches a broad tampering heuristic",
-                        $"PID={p.Id}; Name={name}; Path={path}; Window={title}",
-                        "The process name, path, or window title contains a term sometimes associated with modification tools. This is a weak lead: names and window titles are user-controlled and do not prove that the process interacted with Roblox.",
-                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.");
-                }
             }
             catch (Exception ex) { _log($"Process enumeration limitation: {ex.GetType().Name}"); }
             finally { p.Dispose(); }
@@ -115,96 +165,39 @@ public sealed class Scanner
 
     private void ScanRobloxModules()
     {
-        foreach (var p in Process.GetProcesses().Where(x => x.ProcessName.Contains("Roblox", StringComparison.OrdinalIgnoreCase)))
+        foreach (var p in Process.GetProcesses())
         {
-            using (p)
+            try
             {
-                _log($"Inspecting accessible module list for PID {p.Id}.");
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (!p.ProcessName.Contains("Roblox", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                _log($"Checking visible modules for Roblox process PID {p.Id}.");
                 try
                 {
-                    foreach (ProcessModule m in p.Modules)
+                    foreach (ProcessModule module in p.Modules)
                     {
-                        string path = m.FileName ?? "";
-                        if (string.IsNullOrWhiteSpace(path)) continue;
-                        var signature = GetSignatureDescription(path);
-
-                        if (signature.StartsWith("Unsigned", StringComparison.OrdinalIgnoreCase) ||
-                            signature.StartsWith("Signed but untrusted", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (IsInKnownGoodDir(path))
-                            {
-                                Add("Clean", "Loaded module", "Unsigned module in a routine system/install path",
-                                    $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                    "An unsigned (or untrusted-chain) module is loaded from a path where unsigned components are common. This is informational; it is not evidence of tampering.",
-                                    confidence: "Informational", action: "No action based on this observation alone.");
-                            }
-                            else
-                            {
-                                Add("Suspicious", "Loaded module", "Unsigned/untrusted module outside routine paths",
-                                    $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                    "Windows could not validate a trusted Authenticode chain for this module, and its path is outside the usual system/install directories. This can still be legitimate, but it is a stronger lead than signature absence alone.",
-                                    confidence: "Low", action: "Ask the owner about the software, verify file origin, and confirm the signature with trusted Windows tools.");
-                            }
-                        }
-                        else if (signature.StartsWith("Signed by non-Microsoft/Roblox publisher", StringComparison.OrdinalIgnoreCase))
-                        {
-                            Add("Clean", "Loaded module", "Third-party signed module observed",
-                                $"PID={p.Id}; Module={m.ModuleName}; Path={path}; Signature={signature}",
-                                "A third-party signed module is visible in the Roblox process. Overlays, accessibility tools, capture software, and drivers commonly use legitimate modules.",
-                                confidence: "Informational", action: "No action based on this observation alone.");
-                        }
+                        _cancellationToken.ThrowIfCancellationRequested();
+                        string path = module.FileName ?? "";
+                        if (!string.IsNullOrWhiteSpace(path))
+                            CheckVerifiedSignature(path, $"Loaded Roblox module {module.ModuleName}");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Add("Suspicious", "Visibility limitation", "Could not enumerate all Roblox modules",
-                        $"PID={p.Id}; Error={ex.GetType().Name}: {ex.Message}",
-                        "Windows access controls or process architecture may prevent complete module inspection. This is not evidence of cheating.");
+                    _log($"Windows did not allow full module access for PID {p.Id}: {ex.GetType().Name}");
                 }
             }
+            catch (Exception ex)
+            {
+                _log($"Could not inspect a process: {ex.GetType().Name}");
+            }
+            finally
+            {
+                p.Dispose();
+            }
         }
-    }
-
-    private static bool IsInKnownGoodDir(string path)
-    {
-        foreach (var dir in KnownGoodModuleDirs)
-        {
-            if (string.IsNullOrEmpty(dir)) continue;
-            if (path.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-        return false;
-    }
-
-    private static string GetSignatureDescription(string path)
-    {
-        try
-        {
-            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
-
-            using var chain = new X509Chain();
-            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
-            bool trusted = chain.Build(cert);
-
-            string subject = cert.GetNameInfo(X509NameType.SimpleName, false);
-            bool nameLooksTrusted = subject.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ||
-                                    subject.Contains("Roblox", StringComparison.OrdinalIgnoreCase);
-
-            if (!trusted)
-                return $"Signed but untrusted chain: {subject} (chain status: {DescribeChainStatus(chain)})";
-
-            if (nameLooksTrusted)
-                return $"Trusted publisher: {subject} (chain validated)";
-            return $"Signed by non-Microsoft/Roblox publisher: {subject} (chain validated)";
-        }
-        catch { return "Unsigned or signature unavailable"; }
-    }
-
-    private static string DescribeChainStatus(X509Chain chain)
-    {
-        if (chain.ChainStatus.Length == 0) return "none";
-        return string.Join(",", chain.ChainStatus.Select(s => s.Status.ToString()).Distinct());
     }
 
     private void ScanRobloxFiles()
@@ -213,129 +206,239 @@ public sealed class Scanner
         string root = Path.Combine(local, "Roblox");
         if (!Directory.Exists(root))
         {
-            Add("Clean", "Roblox files", "Default Roblox data directory not found", root,
-                "The standard per-user Roblox data directory was not present.");
+            Add("Clean", "Roblox files", "Roblox data folder was not found", root,
+                "The usual local Roblox data folder was not present for this Windows account.",
+                confidence: "Informational");
             return;
         }
 
-        string[] candidates;
-        try { candidates = Directory.GetFiles(root, "ClientAppSettings.json", SearchOption.AllDirectories); }
-        catch { candidates = Array.Empty<string>(); }
+        int visited = 0;
+        int inaccessible = 0;
+        var pending = new Stack<string>();
+        pending.Push(root);
 
-        foreach (string file in candidates)
+        while (pending.Count > 0)
         {
+            _cancellationToken.ThrowIfCancellationRequested();
+            string directory = pending.Pop();
             try
             {
-                string json = File.ReadAllText(file);
-                using var doc = JsonDocument.Parse(json);
-                var names = new List<string>();
-                WalkJson(doc.RootElement, names);
-                Add("Clean", "FastFlag override", "Client settings override file found",
-                    $"Path={file}; SHA256={HashFile(file)}; Entries={names.Count}",
-                    "A client settings override file exists. Its presence is not evidence of cheating; review individual values against a current, trusted policy if one exists.",
-                    "Some settings may affect rendering or client behavior, but this scan does not determine whether any setting is permitted or provides an advantage.",
-                    confidence: "Informational", action: "Preserve the hash and compare the exact settings with a current game-specific policy. Do not accuse based on file presence.");
-                foreach (string n in names.Where(IsAdvantageLikeFlag).Take(20))
-                    Add("Suspicious", "FastFlag review", "Setting name warrants manual review",
-                        $"File={file}; Setting={n}",
-                        "The setting name matched a narrow keyword that plausibly describes a cheat capability. The name alone does not establish the value, whether the setting is recognized, whether it is active, or whether it violates a game's rules.",
-                        "Potential client behavior relevance is unknown without a current allowlist and game-specific testing.",
-                        confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.");
-            }
-            catch (Exception ex) { _log($"Could not parse {file}: {ex.Message}"); }
-        }
+                var info = new DirectoryInfo(directory);
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+                    continue;
 
-        try
-        {
-            int seen = 0;
-            foreach (string f in Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly).Take(MaxTopLevelFiles + 1))
-            {
-                if (++seen > MaxTopLevelFiles)
+                foreach (var file in info.EnumerateFiles())
                 {
-                    Add("Suspicious", "Scan coverage", "Roblox data directory scan was truncated",
-                        $"Path={root}; Limit={MaxTopLevelFiles}",
-                        "The top-level Roblox data directory contained more files than the scan cap, so some filenames were not inspected. This is a coverage limitation, not evidence of cheating.",
-                        confidence: "Informational", action: "If complete coverage matters, review the remaining files manually with the owner.");
-                    break;
+                    _cancellationToken.ThrowIfCancellationRequested();
+                    if (!IsRegularFile(file.FullName))
+                        continue;
+
+                    visited++;
+                    CheckVerifiedSignature(file.FullName, "Roblox local data folder");
+
+                    if (file.Name.Equals("ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            long size = new FileInfo(file.FullName).Length;
+                            string settingsHash = HashFile(file.FullName, _cancellationToken);
+                            Add("Clean", "Roblox settings", "Client settings file found",
+                                $"Path={file.FullName}; Size={size:N0} bytes; SHA256={settingsHash}",
+                                "A Roblox settings file is present. Its presence does not mean the file contains a cheat; settings names and values are not used as cheat detections.",
+                                confidence: "Informational",
+                                action: "No action is needed based on the file's presence alone.");
+                        }
+                        catch (OperationCanceledException) { throw; }
+                        catch (Exception ex)
+                        {
+                            _log($"Could not record Roblox settings file metadata: {ex.GetType().Name}");
+                        }
+                    }
                 }
 
-                string n = Path.GetFileName(f);
-                if (SuspiciousTerms.Any(t => n.Contains(t, StringComparison.OrdinalIgnoreCase)))
-                    Add("Suspicious", "Roblox data file", "Potentially relevant file name",
-                        $"Path={f}; SHA256={SafeHash(f)}",
-                        "The filename matches a broad heuristic. File contents and provenance require manual validation; a filename alone is not proof of execution or cheating.",
-                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.");
+                foreach (var child in info.EnumerateDirectories())
+                {
+                    _cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        if ((child.Attributes & FileAttributes.ReparsePoint) == 0)
+                            pending.Push(child.FullName);
+                    }
+                    catch (UnauthorizedAccessException) { inaccessible++; }
+                    catch (IOException) { inaccessible++; }
+                }
             }
+            catch (UnauthorizedAccessException) { inaccessible++; }
+            catch (IOException) { inaccessible++; }
+            catch (System.Security.SecurityException) { inaccessible++; }
         }
-        catch (Exception ex) { _log($"Roblox directory scan limitation: {ex.Message}"); }
+
+        _filesVisited += visited;
+        _inaccessibleFolders += inaccessible;
+        _log($"Roblox folder check complete: {visited:N0} files visited; {inaccessible:N0} folders unavailable.");
     }
 
-    private static void WalkJson(JsonElement e, List<string> names)
+    // Read-only executable hash scan. No names or folder labels are used as detections.
+    private void ScanFixedDriveHashes()
     {
-        if (e.ValueKind == JsonValueKind.Object)
-            foreach (var p in e.EnumerateObject()) { names.Add(p.Name); WalkJson(p.Value, names); }
-        else if (e.ValueKind == JsonValueKind.Array)
-            foreach (var x in e.EnumerateArray()) WalkJson(x, names);
-    }
-
-    private static bool IsAdvantageLikeFlag(string s) =>
-        AdvantageFlagTerms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase));
-
-    private void ScanRegistry()
-    {
-        string[] keys =
+        int inaccessibleFolders = 0;
+        int filesVisited = 0;
+        string[] excludedDirectoryNames =
         [
-            @"Software\Roblox",
-            @"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+            "Windows", "$Recycle.Bin", "System Volume Information", "Recovery",
+            "PerfLogs", "Config.Msi", "MSOCache", "$WinREAgent"
         ];
-        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-        foreach (string key in keys)
+
+        DriveInfo[] drives;
+        try
         {
+            drives = DriveInfo.GetDrives();
+        }
+        catch (Exception ex)
+        {
+            _log($"Could not enumerate fixed drives: {ex.GetType().Name}");
+            return;
+        }
+
+        foreach (var drive in drives)
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                using var k = hive.OpenSubKey(key);
-                if (k == null) continue;
-                foreach (string sub in k.GetSubKeyNames())
-                    if (SuspiciousTerms.Any(t => sub.Contains(t, StringComparison.OrdinalIgnoreCase)))
-                        Add("Suspicious", "Registry", "Registry subkey matches broad heuristic",
-                            $@"Hive={hive.Name}; Key={key}\{sub}",
-                            "The subkey name resembles a modification-tool keyword. Registry names are easily changed and can produce false positives.",
-                            confidence: "Low", action: "Treat as a search lead only; inspect the associated application with the owner present.");
+                if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                    continue;
             }
-            catch (Exception ex) { _log($"Registry read limitation: {ex.GetType().Name}"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                inaccessibleFolders++;
+                _log($"Could not inspect drive readiness: {ex.GetType().Name}");
+                continue;
+            }
+
+            _fixedDrivesInspected++;
+            _log($"Checking executable hashes on {drive.Name}.");
+            var pending = new Stack<string>();
+            pending.Push(drive.RootDirectory.FullName);
+
+            while (pending.Count > 0)
+            {
+                _cancellationToken.ThrowIfCancellationRequested();
+                string directory = pending.Pop();
+                try
+                {
+                    var info = new DirectoryInfo(directory);
+                    if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    foreach (var file in info.EnumerateFiles())
+                    {
+                        _cancellationToken.ThrowIfCancellationRequested();
+                        if (!IsRegularFile(file.FullName))
+                            continue;
+
+                        filesVisited++;
+                        CheckVerifiedSignature(file.FullName, "Full fixed-drive executable scan");
+                        if (filesVisited % 5000 == 0)
+                            _progress(55, $"Enumerating files for verified hash checks: {filesVisited:N0} files visited");
+                    }
+
+                    foreach (var child in info.EnumerateDirectories())
+                    {
+                        _cancellationToken.ThrowIfCancellationRequested();
+                        if (excludedDirectoryNames.Contains(child.Name, StringComparer.OrdinalIgnoreCase))
+                            continue;
+                        try
+                        {
+                            if ((child.Attributes & FileAttributes.ReparsePoint) == 0)
+                                pending.Push(child.FullName);
+                        }
+                        catch (UnauthorizedAccessException) { inaccessibleFolders++; }
+                        catch (IOException) { inaccessibleFolders++; }
+                    }
+                }
+                catch (UnauthorizedAccessException) { inaccessibleFolders++; }
+                catch (IOException) { inaccessibleFolders++; }
+                catch (System.Security.SecurityException) { inaccessibleFolders++; }
+            }
         }
+
+        _filesVisited += filesVisited;
+        _inaccessibleFolders += inaccessibleFolders;
+        _log($"Exact-hash scan finished: {filesVisited:N0} files visited across {_fixedDrivesInspected} fixed drive(s); {inaccessibleFolders:N0} folders unavailable.");
+        Add("Clean", "Scan coverage", "Executable hash scan completed",
+            $"Files visited={filesVisited:N0}; Fixed drives={_fixedDrivesInspected}; Inaccessible folders={inaccessibleFolders:N0}",
+            "The scanner checked accessible files against the loaded verified SHA-256 catalog. Files that did not match are not reported as cheats. This does not prove every file or running process is clean.",
+            confidence: "Informational",
+            action: "Use the confirmed match count as the result. A zero count is not a guarantee that no cheat is present.");
     }
 
-    private void ScanNamedPipes()
+    private void CheckVerifiedSignature(string path, string source)
+    {
+        if (VerifiedCheatSignatureCatalog.Count == 0 ||
+            string.IsNullOrWhiteSpace(path) ||
+            !VerifiedCheatSignatureCatalog.IsCandidate(path) ||
+            !File.Exists(path))
+            return;
+
+        try
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
+
+            // Never follow file-level symbolic links/reparse points outside the scan scope.
+            var attributes = File.GetAttributes(path);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                return;
+
+            string fullPath = Path.GetFullPath(path);
+            if (!_signatureCheckedPaths.Add(fullPath))
+                return;
+
+            string sha256 = HashFile(fullPath, _cancellationToken);
+            if (!VerifiedCheatSignatureCatalog.TryMatch(sha256, out var signature))
+                return;
+
+            Add("Detected", "Verified file signature", "Verified cheat-related file signature match",
+                $"Path={fullPath}; SHA256={sha256}; Match={signature.Name}; Catalog={VerifiedCheatSignatureCatalog.Version}; Source={signature.Source}; Reference={signature.Reference}; VerifiedOn={signature.VerifiedOn}; Scan source={source}",
+                "The file's SHA-256 exactly matches an entry in the local curated signature catalog. This identifies the file bytes as a known catalogued artifact; it does not prove the file was executed or used to cheat in a Roblox session.",
+                confidence: "Exact hash match",
+                action: "Preserve the report and have moderators review the match and its provenance with the computer owner. Do not automatically ban or delete the file.",
+                indicatorType: "Verified cheat signature");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { _log($"Could not hash candidate {Path.GetFileName(path)}: {ex.GetType().Name}"); }
+    }
+
+    private static bool IsRegularFile(string path)
     {
         try
         {
-            foreach (string pipe in Directory.GetFiles(@"\\.\pipe\"))
-            {
-                string name = Path.GetFileName(pipe);
-                if (SuspiciousTerms.Any(t => name.Contains(t, StringComparison.OrdinalIgnoreCase)))
-                    Add("Suspicious", "Named pipe", "Pipe name matches broad heuristic",
-                        $"Pipe={name}",
-                        "A named pipe name matches a broad keyword. Pipe names are not authenticated identities and do not establish that a cheat is active.",
-                        confidence: "Low", action: "Do not use this alone for a report or ban recommendation.");
-            }
+            var attributes = File.GetAttributes(path);
+            return (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0;
         }
-        catch (UnauthorizedAccessException)
-        {
-            _log("Named-pipe enumeration skipped: this check may require elevation on some systems.");
-        }
-        catch (Exception ex) { _log($"Named-pipe enumeration unavailable: {ex.GetType().Name}"); }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException) { return false; }
+        catch (System.Security.SecurityException) { return false; }
     }
 
-    private static string HashFile(string path)
+    private static string HashFile(string path, CancellationToken cancellationToken)
     {
-        using var sha = SHA256.Create();
-        using var stream = File.OpenRead(path);
-        return Convert.ToHexString(sha.ComputeHash(stream));
-    }
-    private static string SafeHash(string path)
-    {
-        try { return HashFile(path); } catch { return "Unavailable"; }
+        using var stream = new FileStream(
+            path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            bufferSize: 128 * 1024, FileOptions.SequentialScan);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[128 * 1024];
+
+        int bytesRead;
+        while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            hash.AppendData(buffer, 0, bytesRead);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
     private static string Trim(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }
