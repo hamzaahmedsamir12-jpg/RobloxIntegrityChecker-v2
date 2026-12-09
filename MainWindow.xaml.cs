@@ -10,6 +10,12 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<Finding> _items = new();
     private ScanReport? _lastReport;
+
+    private const string ExportWarning =
+        "This report contains file paths, SHA-256 hashes, the computer name, and timestamps " +
+        "from THIS computer. Review it before sharing it with anyone.\n\n" +
+        "Continue with export?";
+
     public MainWindow()
     {
         InitializeComponent();
@@ -58,9 +64,13 @@ public partial class MainWindow : Window
 
     private void UpdateCounts()
     {
-        CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
-        SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
-        DetectedCount.Text = "—";
+        int clean = _items.Count(x => x.Severity == "Clean");
+        int suspicious = _items.Count(x => x.Severity == "Suspicious");
+        CleanCount.Text = clean.ToString();
+        SuspiciousCount.Text = suspicious.ToString();
+        // "Detected" is intentionally shown as the Suspicious count, not a
+        // confirmed-cheat count. The tool never confirms cheating.
+        DetectedCount.Text = suspicious.ToString();
     }
 
     private void ShowSelected()
@@ -81,6 +91,12 @@ public partial class MainWindow : Window
         if (_lastReport == null) return;
         var dlg = new SaveFileDialog { Filter = "JSON report (*.json)|*.json", FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
         if (dlg.ShowDialog() != true) return;
+        if (MessageBox.Show(ExportWarning, "Review before sharing", MessageBoxButton.OKCancel,
+                MessageBoxImage.Warning) != MessageBoxResult.OK)
+        {
+            Log("JSON export cancelled by user.");
+            return;
+        }
         await File.WriteAllTextAsync(dlg.FileName, JsonSerializer.Serialize(_lastReport,
             new JsonSerializerOptions { WriteIndented = true }));
         Log($"JSON report saved: {dlg.FileName}");
@@ -91,6 +107,12 @@ public partial class MainWindow : Window
         if (_lastReport == null) return;
         var dlg = new SaveFileDialog { Filter = "Text report (*.txt)|*.txt", FileName = $"RobloxScan-{DateTime.Now:yyyyMMdd-HHmmss}.txt" };
         if (dlg.ShowDialog() != true) return;
+        if (MessageBox.Show(ExportWarning, "Review before sharing", MessageBoxButton.OKCancel,
+                MessageBoxImage.Warning) != MessageBoxResult.OK)
+        {
+            Log("Text export cancelled by user.");
+            return;
+        }
         var sb = new StringBuilder();
         sb.AppendLine("ROBLOX INTEGRITY CHECKER REPORT");
         sb.AppendLine($"Host: {_lastReport.Host}");
