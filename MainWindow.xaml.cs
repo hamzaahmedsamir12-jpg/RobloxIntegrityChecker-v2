@@ -236,17 +236,21 @@ public partial class MainWindow : Window
         RefreshCheatIndicators();
     }
 
+    private static bool IsDetectionPageItem(Finding finding) =>
+        finding.IndicatorType is "Review lead" or "Verified cheat signature" or "Cheat-related indicator";
+
     private void RefreshCheatIndicators()
     {
         if (CheatDetectionGrid == null) return;
         _cheatIndicators.Clear();
-        foreach (var finding in _items.Where(x => x.IndicatorType == "Cheat-related indicator"))
+        foreach (var finding in _items.Where(IsDetectionPageItem))
             _cheatIndicators.Add(finding);
-        CheatIndicatorCount.Text = _cheatIndicators.Count.ToString();
+        CheatIndicatorCount.Text = _cheatIndicators.Count(x => x.IndicatorType is "Review lead" or "Cheat-related indicator").ToString();
+        VerifiedCheatCount.Text = _cheatIndicators.Count(x => x.IndicatorType == "Verified cheat signature").ToString();
         ApplyCheatFilter();
 
         if (_cheatIndicators.Count == 0)
-            CheatDetectionDetailsBox.Text = "No cheat-related keyword matches were recorded in the current scan. This does not prove that no cheats are present; the scanner has limited visibility and coverage.";
+            CheatDetectionDetailsBox.Text = "No review leads or verified signature matches were recorded. This does not prove the PC is clean.";
         else if (CheatDetectionGrid.SelectedItem == null)
             CheatDetectionDetailsBox.Text = "Select an indicator to inspect its evidence, why it matched, confidence level, and suggested next step.";
     }
@@ -269,6 +273,7 @@ public partial class MainWindow : Window
     {
         if (CheatDetectionGrid.SelectedItem is not Finding f) return;
         CheatDetectionDetailsBox.Text =
+            $"Result type: {f.IndicatorType}{Environment.NewLine}" +
             $"Indicator: {f.Title}{Environment.NewLine}" +
             $"Source: {f.Category}{Environment.NewLine}" +
             $"Observation type: {f.Severity}{Environment.NewLine}" +
@@ -310,8 +315,9 @@ public partial class MainWindow : Window
         int selectedFilter = FindingFilterCombo?.SelectedIndex ?? 0;
         var matches = _items.Where(f =>
             (selectedFilter == 0 ||
-             (selectedFilter == 1 && f.Severity == "Suspicious") ||
-             (selectedFilter == 2 && f.Severity == "Clean")) &&
+             (selectedFilter == 1 && f.IndicatorType == "Verified cheat signature") ||
+             (selectedFilter == 2 && f.Severity == "Suspicious" && f.IndicatorType != "Verified cheat signature") ||
+             (selectedFilter == 3 && f.Severity == "Clean")) &&
             (string.IsNullOrWhiteSpace(query) ||
              $"{f.Severity} {f.Category} {f.Title} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -353,7 +359,7 @@ public partial class MainWindow : Window
                         FilePath = file,
                         Report = report,
                         Title = report.FinishedAt.ToString("dddd, MMM d yyyy  •  HH:mm"),
-                        Summary = $"{report.Findings.Count} observations  •  {report.Findings.Count(x => x.IndicatorType == "Cheat-related indicator")} keyword matches  •  {Path.GetFileName(file)}"
+                        Summary = $"{report.Findings.Count} observations  •  {report.Findings.Count(x => IsDetectionPageItem(x))} keyword matches  •  {Path.GetFileName(file)}"
                     });
                 }
             }
@@ -577,7 +583,7 @@ public partial class MainWindow : Window
             builder.AppendLine(new string('=', 80));
             foreach (var finding in report.Findings)
             {
-                builder.AppendLine($"[{finding.Severity}] {finding.Category} — {finding.Title}");
+                builder.AppendLine($"[{finding.Severity} / {finding.IndicatorType}] {finding.Category} — {finding.Title}");
                 builder.AppendLine($"Time: {finding.Timestamp:O}");
                 if (!string.IsNullOrWhiteSpace(finding.Evidence))
                     builder.AppendLine($"Evidence: {finding.Evidence}");
