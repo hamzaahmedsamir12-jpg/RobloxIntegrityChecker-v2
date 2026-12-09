@@ -79,6 +79,32 @@
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Foreground" Value="#EAF1FC"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1B3450"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#24527E"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#0B1422"/>
+            <Setter Property="Foreground" Value="#EDF3FF"/>
+            <Setter Property="BorderBrush" Value="#30445F"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="MinHeight" Value="36"/>
+        </Style>
     </Window.Resources>
 
     <Grid Background="#080D18">
@@ -257,8 +283,14 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="0,0,0,13">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox x:Name="SearchBox" Width="360" HorizontalAlignment="Left" ToolTip="Search title, category, evidence or explanation" TextChanged="SearchBox_TextChanged"/>
-                        <TextBlock Text="SEARCH OBSERVATIONS" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="9" FontWeight="Bold"/>
+                        <StackPanel Orientation="Horizontal" Grid.Column="0">
+                            <ComboBox x:Name="FindingFilterCombo" Width="150" SelectedIndex="0" SelectionChanged="FindingFilterCombo_SelectionChanged" Margin="0,0,10,0">
+                                <ComboBoxItem Content="All observations"/>
+                                <ComboBoxItem Content="Review leads"/>
+                                <ComboBoxItem Content="No indicator"/>
+                            </ComboBox>
+                            <TextBox x:Name="SearchBox" Width="300" VerticalContentAlignment="Center" ToolTip="Search title, category, evidence or explanation" TextChanged="SearchBox_TextChanged"/>
+                        </StackPanel>
                         <TextBlock x:Name="FindingCountText" Grid.Column="1" Text="0 observations" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                     </Grid>
                     <Grid Grid.Row="1">
@@ -302,6 +334,11 @@
                                 </Border>
                             </Grid>
                         </Border>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="CheatSearchBox" Width="360" HorizontalAlignment="Left" VerticalContentAlignment="Center" ToolTip="Search indicator title, source or explanation" TextChanged="CheatSearchBox_TextChanged"/>
+                            <TextBlock x:Name="CheatFilterCount" Grid.Column="1" Text="0 matches shown" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                        </Grid>
                     </StackPanel>
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
@@ -327,11 +364,31 @@
                 <Grid x:Name="HistoryPage" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Margin="0,0,0,13">
-                        <TextBlock Text="Your reports stay on this computer. Select an inspection to reopen its findings." Foreground="{StaticResource Muted}"/>
-                        <Button Content="↻   REFRESH HISTORY" Width="165" HorizontalAlignment="Left" Margin="0,12,0,0" Click="RefreshHistory_Click"/>
+                        <TextBlock Text="Your reports stay on this computer. Select an inspection to reopen its findings, or compare the two most recent reports." Foreground="{StaticResource Muted}"/>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="HistorySearchBox" Width="330" HorizontalAlignment="Left" VerticalContentAlignment="Center" ToolTip="Search saved inspections" TextChanged="HistorySearchBox_TextChanged"/>
+                            <TextBlock x:Name="HistoryCountText" Grid.Column="1" Text="0 saved inspections" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="↻   REFRESH" Width="125" Click="RefreshHistory_Click"/>
+                            <Button Content="COMPARE TWO LATEST" Margin="8,3,0,3" Click="CompareTwoLatest_Click"/>
+                            <Button Content="CLEAR HISTORY" Margin="8,3,0,3" Background="#42252B" BorderBrush="#75434B" Click="ClearHistory_Click"/>
+                        </WrapPanel>
                     </StackPanel>
                     <Border Grid.Row="1" Background="#D9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="13">
-                        <ListBox x:Name="HistoryList" Background="Transparent" Foreground="#E8EEF8" BorderThickness="0" SelectionChanged="HistoryList_SelectionChanged" DisplayMemberPath="Title"/>
+                        <ListBox x:Name="HistoryList" Background="Transparent" Foreground="#E8EEF8" BorderThickness="0" SelectionChanged="HistoryList_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#142238" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="10" Padding="14" Margin="2,3">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" Foreground="#EDF4FF" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Summary}" Foreground="#91A3BD" FontSize="10" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Border>
                 </Grid>
 
@@ -344,6 +401,9 @@
                                 <TextBlock Text="Your data stays yours." FontSize="21" FontWeight="Bold" Margin="0,8,0,13"/>
                                 <CheckBox x:Name="AutoSaveCheck" Content="Automatically save completed inspections to local history" IsChecked="True" Foreground="#DCE7F7" Margin="0,5,0,12" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                                 <TextBlock Text="Reports and history remain on this computer unless you choose to export and share them. The app does not upload scan data." Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="18"/>
+                                <TextBlock Text="LOCAL DATA FOLDER" Foreground="#80C2FF" FontSize="9" FontWeight="Bold" Margin="0,18,0,7"/>
+                                <TextBlock x:Name="DataLocationText" Text="Loading local data path…" Foreground="#B6C7DE" FontSize="10" TextWrapping="Wrap"/>
+                                <Button Content="OPEN DATA FOLDER" Width="175" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OpenDataFolder_Click"/>
                             </StackPanel>
                         </Border>
                         <Border Background="#C9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="21" Margin="0,15,0,0">
