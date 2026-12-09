@@ -1,71 +1,73 @@
-# Roblox Integrity Checker 3.0
+# Roblox Integrity Checker 4.0
 
-A read-only Windows desktop investigation aid for voluntary, owner-authorized checks of Roblox-related local artifacts. It separates exact file-signature matches from weaker review leads. It does not determine whether a person cheated or issue bans.
+A read-only Windows desktop tool for checking Roblox-related files and visible running modules. Version 4.0 uses a strict detection rule: **only an exact SHA-256 match to an independently verified cheat-file signature is counted as a confirmed cheat.**
 
-## Strict detection policy
+## What counts as a cheat?
 
-- **DETECTED CHEAT / Verified cheat signature** is reserved for an exact SHA-256 match against an entry in `VerifiedCheatSignatureCatalog.cs`.
-- **REVIEW LEAD** is used for keyword, process, settings, folder, registry, and other heuristic observations. These never become confirmed detections just because a name looks suspicious.
-- A hash match identifies the file bytes, not whether the file was executed or used during a Roblox session.
-- The bundled signature catalog is intentionally empty until independently verified entries, provenance, and verification dates are added. Therefore this build cannot yet produce verified-cheat detections. Zero matches must not be interpreted as a clean PC.
-- Never add a hash based only on a filename, an online claim, or an unverified report. Catalog entries need trusted provenance and independent validation.
+A result is counted only when all of these are true:
 
-## Live review workflow
+1. The file is an executable candidate.
+2. Its SHA-256 hash is calculated.
+3. That hash exactly matches an entry in `VerifiedCheatSignatureCatalog.cs`.
+4. The catalog entry has a trusted source, reference, and verification date.
 
-- The app opens directly to the Cheat Review screen.
-- Start a full scan from that screen; findings appear as they are discovered instead of waiting for the entire scan to finish.
-- Cancel a scan, search the evidence, filter to review leads or verified file matches, and export JSON or TXT reports.
-- The scan uses focused filename/process/module indicators such as executor, exploit, cheat, aimbot, wallhack, autofarm, speedhack, flyhack, and noclip. These are broad clues only and can match harmless files.
-- An unsigned or third-party module is not a review lead by itself. A loaded module is listed as a lead only when its name or path matches a review keyword.
+A filename containing words such as "hack", "executor", "aimbot" or "cheat" is **not** a detection. A suspicious-looking setting, unsigned module, third-party program, registry key or startup entry is also **not** a detection. Those checks are not used to label a computer as cheating, and unverified flags are ignored.
 
-## What it checks
+## Important catalog status
 
-- Roblox-named processes and visible process metadata.
-- Accessible module lists for Roblox-named processes, with name/path matching rather than treating every unsigned module as suspicious.
-- Roblox `ClientAppSettings.json` files and setting-name review leads.
-- Accessible file and folder metadata across ready local fixed drives.
-- Exact SHA-256 checks for executable candidates when the verified catalog contains entries.
-- Installed-app, startup, selected registry, and named-pipe metadata.
-- Timestamped findings and JSON/TXT evidence reports.
+The bundled signature catalog is currently empty. That means this build cannot confirm known cheat files until trusted, independently checked entries are added. It will show **0 confirmed matches** and clearly report that no verified signatures are loaded.
 
-## Build
+This is deliberate. Fake or guessed hashes would make the app look stronger while making its results unreliable. A zero count is not proof that a computer is clean.
 
-This project targets .NET 8 WPF on Windows. The included GitHub Actions workflow builds a self-contained Windows x64 executable; no SDK is required on the computer running the finished EXE.
+## What the scans check
 
-## Privacy and consent
+### Full PC scan
+- Visible running processes and their executable paths.
+- Modules Windows allows the app to see inside Roblox processes.
+- Roblox client settings files.
+- If the verified signature catalog contains entries, executable files on accessible local fixed drives are checked against those exact hashes.
 
-Run checks only with the computer owner's informed permission. The scanner is read-only and does not upload data, automatically accuse, ban, or delete anything. Standard user permissions are used; administrator elevation is not required.
+### Roblox-focused scan
+- Visible running processes and their executable paths.
+- Modules Windows allows the app to see inside Roblox processes.
+- Roblox client settings files.
+- Does not walk every local fixed drive.
 
-## Limitations
+The app does not use keyword matches as detections. When the signature catalog is empty, the full scan skips the unnecessary whole-drive walk rather than scanning thousands of files without anything trustworthy to compare them against.
 
-This is endpoint triage, not a forensic anti-cheat verdict. It does not inspect arbitrary Roblox process memory, remote process handles or threads, manual-mapped images, hardware breakpoints, inline hooks, encrypted network traffic, or gameplay/server telemetry. It cannot prove that a player cheated or did not cheat. Third-party and unsigned modules can be legitimate. Settings files and filenames can be benign. The PC-wide scan skips protected system locations, inaccessible folders, reparse-point targets, network drives, and removable drives. Hash signatures only cover exact known file bytes; renamed or modified builds will not match.
+## Clear results
 
-## Cloud build
+- The main count shows confirmed cheat-file matches only.
+- Other scan notes are kept separate from confirmed matches.
+- Every confirmed match shows the file path, SHA-256, catalog entry, source, reference and verification date.
+- Search, scan history, report comparison, cancellation, and JSON, TXT and HTML exports are included.
+- Reports state how many verified signatures were loaded and explain what a zero result means.
 
-1. Open **Actions** and run **Build portable Windows app**.
-2. Download the `RobloxIntegrityChecker-v2-Windows-x64` artifact from the successful run.
-3. Extract it and launch `RobloxIntegrityChecker.exe`.
+## Build and run
 
-## Live review and scan profiles (3.0)
+This is a .NET 8 WPF desktop app for Windows. GitHub Actions builds a self-contained Windows x64 executable. The computer running the published app does not need the .NET SDK installed.
 
-The app opens on **Live review**. Start a scan from any page and the live-review results stay visible while new observations arrive. Results are ordered by review context: loaded Roblox-module name/path matches are marked **Elevated**, running-process metadata matches are **Medium**, and generic filename/folder/startup matches remain **Low**. These are triage priorities, not proof or cheat verdicts.
+1. Open the repository's **Actions** tab.
+2. Open the latest successful **Build Roblox Integrity Checker 4.0** run for the `ui-redesign` branch.
+3. Download the `RobloxIntegrityChecker-v4-Windows-x64` artifact.
+4. Extract the ZIP and run `RobloxIntegrityChecker.exe`.
 
-Two scan profiles are available:
-- **Full PC scan**: read-only Roblox checks plus accessible fixed-drive filename/folder metadata, installed-app metadata, startup entries, selected registry locations, and named-pipe names.
-- **Roblox-focused scan**: checks visible processes, accessible Roblox modules, and Roblox client configuration, while skipping the broad whole-PC, installed-app, startup, and registry sweeps.
+## Privacy and safety
 
-The results table exposes review priority and matched terms; selecting a row shows the source location and supporting evidence. Exact-hash verified detections remain possible only when independently validated entries with provenance are added to the curated catalog. The catalog remains empty in this build, so heuristic matches will not be labelled as verified detections.
+- Run scans only on a computer you own or have clear permission to inspect.
+- Scanning is read-only. The app does not delete files, change settings, upload scan data, accuse users, or issue bans.
+- The app runs with normal Windows user permissions; it does not request administrator access.
+- Reports can contain local file paths. Review them before sharing.
 
+## Limits
 
-## Version 3.0 additions
+This is a local file-checking tool, not a complete anti-cheat or forensic system. It does not inspect arbitrary process memory, remote handles, remote threads, manual-mapped images, hardware breakpoints, inline hooks, network traffic, or Roblox server-side gameplay. Windows access rules can hide some running modules. Protected system folders, inaccessible folders, network drives, and removable drives are not included in the full fixed-drive scan.
 
-- Added a standalone HTML investigation report with a responsive dark layout and print-friendly styling.
-- HTML output escapes report-provided text before inserting it into markup, to prevent evidence strings from being interpreted as HTML.
-- HTML reports include scan mode, timestamps, privacy-omitted computer name, catalog state, evidence summaries, individual observations, and known limitations.
-- Added transparent fixed-drive filename-pass metrics: ready fixed drives inspected, files visited, filename keyword matches, inaccessible folders, and additional matches omitted from the detailed findings list.
-- Coverage metrics are explicitly limited to the accessible fixed-drive filename/folder metadata pass. They are not a percentage of the whole computer and do not imply full forensic coverage.
-- HTML, JSON and TXT exports are available after a completed scan. Review a report before sharing because evidence can include local paths and program metadata.
+An exact hash match identifies the file bytes. It does not prove the file was launched or used during a Roblox session. Renamed files with unchanged bytes still match; modified files have different hashes and will not match.
 
-## Build artifact (3.0)
+## Development notes
 
-The GitHub Actions workflow publishes the self-contained Windows x64 application as `RobloxIntegrityChecker-v3-Windows-x64`.
+- Target: .NET 8 WPF / Windows x64.
+- Working branch: `ui-redesign`.
+- `main` is not changed by this work.
+- The self-test project checks strict detection classification, HTML escaping, report output, and JSON round-tripping.
