@@ -321,7 +321,7 @@ public partial class MainWindow : Window
              (selectedFilter == 1 && f.IndicatorType == "Review lead") ||
              (selectedFilter == 2 && f.IndicatorType == "Verified cheat signature")) &&
             (string.IsNullOrWhiteSpace(query) ||
-             $"{f.Title} {f.Category} {f.Evidence} {f.Explanation} {f.Confidence}"
+             $"{f.Title} {f.Category} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
         CheatDetectionGrid.ItemsSource = matches;
         CheatFilterCount.Text = $"{matches.Count} of {_cheatIndicators.Count} matches shown";
@@ -380,7 +380,7 @@ public partial class MainWindow : Window
              (selectedFilter == 2 && f.Severity == "Suspicious" && f.IndicatorType != "Verified cheat signature") ||
              (selectedFilter == 3 && f.Severity == "Clean")) &&
             (string.IsNullOrWhiteSpace(query) ||
-             $"{f.Severity} {f.Category} {f.Title} {f.Evidence} {f.Explanation} {f.Confidence}"
+             $"{f.Severity} {f.Category} {f.Title} {f.SourcePath} {f.MatchedTerms} {f.Evidence} {f.Explanation} {f.Confidence}"
                 .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
 
         FindingsGrid.ItemsSource = matches;
