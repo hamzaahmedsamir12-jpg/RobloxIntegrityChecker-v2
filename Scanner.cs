@@ -259,11 +259,25 @@ public sealed class Scanner
                             matchesRecorded++;
                             if (matchesRecorded <= maxDetailedMatches)
                             {
+                                string sha256 = SafeHash(file.FullName);
+                                string versionInfo = "Unavailable";
+                                string signatureInfo = "Not checked (non-executable file)";
+                                try
+                                {
+                                    var version = FileVersionInfo.GetVersionInfo(file.FullName);
+                                    versionInfo = $"Description={version.FileDescription}; Product={version.ProductName}; Company={version.CompanyName}; Version={version.FileVersion}";
+                                }
+                                catch (Exception ex) { versionInfo = $"Unavailable ({ex.GetType().Name})"; }
+
+                                if (file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                                    file.Extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                                    signatureInfo = GetSignatureDescription(file.FullName);
+
                                 Add("Suspicious", "PC-wide filename review", "Filename matches a broad review keyword",
-                                    $"Path={file.FullName}; Size={file.Length} bytes; Modified={file.LastWriteTime:g}",
-                                    "A filename on an accessible local fixed drive contains a broad keyword sometimes associated with modification tools. This is only a filename match: it does not establish what the file contains, whether it is executable, whether it ran, or whether it interacted with Roblox.",
+                                    $"Path={file.FullName}; Size={file.Length} bytes; Created={file.CreationTime:g}; Modified={file.LastWriteTime:g}; SHA256={sha256}; {versionInfo}; Certificate metadata={signatureInfo}",
+                                    "A filename contains a broad keyword sometimes associated with modification tools. The report now records a SHA-256 fingerprint and available file-version/certificate metadata to help a reviewer identify the exact file. These metadata fields do not establish that the file is a cheat, that it ran, or that it interacted with Roblox.",
                                     confidence: "Low",
-                                    action: "Review the file with the computer owner. Verify its publisher and origin; do not delete or accuse based on the filename alone.",
+                                    action: "Verify the SHA-256 against a trusted, current source and review the publisher and file origin with the computer owner. Do not delete or accuse based on a keyword match.",
                                     indicatorType: "Cheat-related indicator");
                             }
                         }
@@ -280,6 +294,22 @@ public sealed class Scanner
                         {
                             if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
                                 continue;
+
+                            if (SuspiciousTerms.Any(term =>
+                                    child.Name.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                matchesRecorded++;
+                                if (matchesRecorded <= maxDetailedMatches)
+                                {
+                                    Add("Suspicious", "PC-wide folder review", "Folder name matches a broad review keyword",
+                                        $"Path={child.FullName}; Created={child.CreationTime:g}; Modified={child.LastWriteTime:g}",
+                                        "A folder name contains a broad keyword sometimes associated with modification tools. Folder names are user-controlled and do not establish that the folder contains a cheat or that any program ran.",
+                                        confidence: "Low",
+                                        action: "Review the folder contents with the computer owner. Do not delete it based on its name alone.",
+                                        indicatorType: "Cheat-related indicator");
+                                }
+                            }
+
                             pending.Push(child.FullName);
                         }
                         catch (UnauthorizedAccessException) { inaccessibleFolders++; }
