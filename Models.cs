@@ -19,7 +19,7 @@ public sealed class ScanReport
     public DateTime StartedAt { get; set; }
     public DateTime FinishedAt { get; set; }
     public string Host { get; set; } = Environment.MachineName;
-    public string Scope { get; set; } = "Voluntary, read-only review of accessible local fixed-drive file metadata, installed-app and startup metadata, running processes, Roblox files/modules, and selected registry locations. Findings are leads, not proof of cheating.";
+    public string Scope { get; set; } = "Voluntary, read-only review of accessible local fixed-drive file and folder metadata (including hashes and available version/certificate details for keyword-matched files), installed-app and startup metadata, running processes, Roblox files/modules, and selected registry locations. Findings are leads, not proof of cheating.";
     public string ToolVersion { get; set; } = "2.0";
     public List<string> Limitations { get; set; } = new()
     {
@@ -29,7 +29,9 @@ public sealed class ScanReport
         "Client settings files and filenames can be legitimate and must be reviewed against a trusted policy.",
         "The PC-wide sweep checks accessible file and folder metadata only; it does not inspect arbitrary file contents or prove whether a program executed.",
         "Protected Windows/system folders, reparse-point targets, inaccessible folders, network drives, and removable drives are not covered by the local fixed-drive sweep.",
-        "Keyword matches can be false positives; the scanner does not use a verified global cheat signature database."
+        "Keyword matches can be false positives; the scanner does not use a verified global cheat signature database.",
+        "SHA-256 values are file fingerprints for identification and comparison; a hash is not a cheat verdict unless it matches a trusted, current signature source.",
+        "File-version and certificate metadata are descriptive evidence only. Certificate presence or publisher text is not equivalent to full Authenticode trust validation."
     };
     public List<Finding> Findings { get; set; } = new();
 }
