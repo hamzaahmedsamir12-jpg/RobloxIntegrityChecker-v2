@@ -255,9 +255,10 @@
                             <StackPanel>
                                 <TextBlock Text="READ-ONLY INSPECTION" Foreground="#80C2FF" FontSize="10" FontWeight="Bold"/>
                                 <TextBlock Text="Inspect the visible signals." FontSize="22" FontWeight="Bold" Margin="0,8,0,5"/>
-                                <TextBlock Text="Checks selected Roblox-related process metadata, accessible module metadata, Roblox configuration, and limited registry/pipe indicators. Windows permissions may limit visibility." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18" LineHeight="18"/>
+                                <TextBlock Text="Checks Roblox-related process and module metadata, configuration, selected Windows locations, and accessible file/folder metadata across local fixed drives. You can cancel a long scan at any time." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18" LineHeight="18"/>
                                 <WrapPanel>
                                     <Button x:Name="ScanButton" Content="▶   START INSPECTION" Width="190" Height="45" Background="#267FE0" BorderBrush="#5BA9FF" Click="ScanButton_Click"/>
+                                    <Button x:Name="CancelScanButton" Content="■   CANCEL" Width="105" Height="45" Margin="9,3,0,3" Click="CancelScanButton_Click" IsEnabled="False"/>
                                     <Button x:Name="ExportJsonButton" Content="EXPORT JSON" Height="45" Margin="10,3,0,3" Click="ExportJson_Click" IsEnabled="False"/>
                                     <Button x:Name="ExportTextButton" Content="EXPORT TXT" Height="45" Margin="8,3,0,3" Click="ExportText_Click" IsEnabled="False"/>
                                 </WrapPanel>
