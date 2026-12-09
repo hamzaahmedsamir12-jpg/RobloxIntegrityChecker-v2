@@ -48,6 +48,20 @@ ul{padding-left:22px}.notice{border-left:3px solid var(--amber);padding:10px 14p
             .Append(Meta("Verified file matches", report.Findings.Count(x => x.IndicatorType == "Verified cheat signature").ToString()))
             .Append(Meta("Informational observations", report.Findings.Count(x => x.IndicatorType != "Review lead" && x.IndicatorType != "Verified cheat signature").ToString()))
             .Append("</div></section>");
+        html.Append("<section class=\"card\"><h2>Scan coverage</h2>");
+        if (report.ScanMode == "Full PC scan")
+        {
+            html.Append("<div class=\"meta\">")
+                .Append(Meta("Fixed drives inspected", report.FixedDrivesInspected.ToString()))
+                .Append(Meta("Files visited", report.FilesVisited.ToString("N0")))
+                .Append(Meta("Filename keyword matches", report.KeywordMatches.ToString("N0")))
+                .Append(Meta("Inaccessible folders", report.InaccessibleFolders.ToString("N0")))
+                .Append(Meta("Additional matches omitted", report.DetailedMatchesOmitted.ToString("N0")))
+                .Append("</div><p class=\"muted\">Coverage metrics describe the filename/folder metadata pass only; they do not represent every file, Windows location, or artifact on the PC.</p>");
+        }
+        else
+            html.Append("<p class=\"muted\">The Roblox-focused profile does not run the broad fixed-drive filename pass. These metrics are not applicable.</p>");
+        html.Append("</section>");
         html.Append("<section class=\"card\"><h2>Findings</h2>");
         if (report.Findings.Count == 0) html.Append("<p class=\"muted\">No observations were recorded. This does not prove the PC is clean.</p>");
         foreach (var f in report.Findings)
