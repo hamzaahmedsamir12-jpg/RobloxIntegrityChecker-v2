@@ -287,6 +287,7 @@
                         <StackPanel Orientation="Horizontal" Grid.Column="0">
                             <ComboBox x:Name="FindingFilterCombo" Width="150" SelectedIndex="0" SelectionChanged="FindingFilterCombo_SelectionChanged" Margin="0,0,10,0">
                                 <ComboBoxItem Content="All observations"/>
+                                <ComboBoxItem Content="Verified detections"/>
                                 <ComboBoxItem Content="Review leads"/>
                                 <ComboBoxItem Content="No indicator"/>
                             </ComboBox>
@@ -323,14 +324,16 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="CHEAT-RELATED INDICATORS" Foreground="#FFD27A" FontSize="10" FontWeight="Bold"/>
-                                    <TextBlock Text="Potential matches found" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
-                                    <TextBlock Text="Shows only scan observations that matched broad cheat/tampering-related keywords. These are leads to review, not proof that a cheat was installed or used." Foreground="#D4C39E" TextWrapping="Wrap" MaxWidth="760" LineHeight="18"/>
+                                    <TextBlock Text="STRICT DETECTION &amp; REVIEW" Foreground="#FFD27A" FontSize="10" FontWeight="Bold"/>
+                                    <TextBlock Text="Verified matches are separate from review leads" FontSize="22" FontWeight="Bold" Margin="0,6,0,4"/>
+                                    <TextBlock Text="DETECTED CHEAT is reserved for an exact SHA-256 match against the curated signature catalog. Keyword, settings, process and folder matches remain review leads. A file match does not prove it was used in a game." Foreground="#D4C39E" TextWrapping="Wrap" MaxWidth="760" LineHeight="18"/>
                                 </StackPanel>
                                 <Border Grid.Column="1" Background="#3A2D1B" BorderBrush="#A47A3C" BorderThickness="1" CornerRadius="13" Padding="17,10" VerticalAlignment="Center">
                                     <StackPanel>
-                                        <TextBlock Text="MATCHES" Foreground="#E9C987" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                        <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#FFF1D1" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="REVIEW LEADS" Foreground="#E9C987" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#FFF1D1" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="VERIFIED" Foreground="#A8E8CB" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                        <TextBlock x:Name="VerifiedCheatCount" Text="0" Foreground="#E6FFF4" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -346,6 +349,7 @@
                         <Border Grid.Column="0" Background="#D9121D2D" BorderBrush="#2B405D" BorderThickness="1" CornerRadius="14" Padding="10" Margin="0,0,8,0">
                             <DataGrid x:Name="CheatDetectionGrid" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="CheatDetectionGrid_SelectionChanged">
                                 <DataGrid.Columns>
+                                    <DataGridTextColumn Header="RESULT TYPE" Binding="{Binding IndicatorType}" Width="145"/>
                                     <DataGridTextColumn Header="INDICATOR" Binding="{Binding Title}" Width="*"/>
                                     <DataGridTextColumn Header="SOURCE" Binding="{Binding Category}" Width="125"/>
                                     <DataGridTextColumn Header="CONFIDENCE" Binding="{Binding Confidence}" Width="100"/>
