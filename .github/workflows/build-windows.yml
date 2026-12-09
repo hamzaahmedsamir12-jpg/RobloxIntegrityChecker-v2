@@ -1,4 +1,4 @@
-name: Build Roblox Integrity Checker v2
+name: Build Roblox Integrity Checker 3.0
 
 on:
   workflow_dispatch:
@@ -26,6 +26,6 @@ jobs:
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: RobloxIntegrityChecker-v2-Windows-x64
+          name: RobloxIntegrityChecker-v3-Windows-x64
           path: bin/Release/net8.0-windows/win-x64/publish/*.exe
           if-no-files-found: error
