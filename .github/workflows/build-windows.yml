@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - ui-redesign
+      - detection-engine-v5
   pull_request:
     branches:
       - main
