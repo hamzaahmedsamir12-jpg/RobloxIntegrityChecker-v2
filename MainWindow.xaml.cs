@@ -198,7 +198,9 @@ public partial class MainWindow : Window
             DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = DetectionExportHtmlButton.IsEnabled = true;
 
             StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
-            DetectionStatusText.Text = $"{_lastReport.ScanMode} completed — {_lastReport.Findings.Count:N0} observations recorded.";
+            DetectionStatusText.Text = _lastReport.ScanMode == "Full PC scan"
+                ? $"{_lastReport.Findings.Count:N0} observations · {_lastReport.FilesVisited:N0} filenames visited · {_lastReport.InaccessibleFolders:N0} inaccessible folders."
+                : $"{_lastReport.Findings.Count:N0} observations · Roblox-focused checks completed.";
             DetectionProgressBar.Value = 100;
             DetectionProgressText.Text = "100%";
             DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
@@ -633,6 +635,14 @@ public partial class MainWindow : Window
             builder.AppendLine($"Finished: {report.FinishedAt:O}");
             builder.AppendLine(report.Scope);
             builder.AppendLine($"Tool version: {report.ToolVersion}");
+            builder.AppendLine();
+            builder.AppendLine("SCAN COVERAGE");
+            builder.AppendLine($"Fixed drives inspected: {(report.ScanMode == "Full PC scan" ? report.FixedDrivesInspected.ToString() : "Not applicable to Roblox-focused scan")}");
+            builder.AppendLine($"Files visited: {report.FilesVisited:N0}");
+            builder.AppendLine($"Filename keyword matches: {report.KeywordMatches:N0}");
+            builder.AppendLine($"Inaccessible folders: {report.InaccessibleFolders:N0}");
+            builder.AppendLine($"Additional matches omitted from detailed list: {report.DetailedMatchesOmitted:N0}");
+            builder.AppendLine("Coverage counts apply only to the accessible fixed-drive filename/folder metadata pass.");
             builder.AppendLine();
             builder.AppendLine("LIMITATIONS");
 
