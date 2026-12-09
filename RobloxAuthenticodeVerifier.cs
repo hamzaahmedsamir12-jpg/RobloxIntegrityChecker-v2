@@ -17,7 +17,7 @@ internal sealed record RobloxAuthenticodeResult(
     string Publisher,
     string Detail);
 
-internal static class RobloxAuthenticodeVerifier
+public static class RobloxAuthenticodeVerifier
 {
     private static readonly Guid AuthenticodePolicy =
         new("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
@@ -34,7 +34,7 @@ internal static class RobloxAuthenticodeVerifier
                 part.Equals("CN=Roblox Corporation", StringComparison.OrdinalIgnoreCase));
     }
 
-    public static RobloxAuthenticodeResult Verify(string path)
+    internal static RobloxAuthenticodeResult Verify(string path)
     {
         if (!OperatingSystem.IsWindows())
             return new(RobloxAuthenticodeStatus.VerificationUnavailable, "", "Windows Authenticode verification is only available on Windows.");
