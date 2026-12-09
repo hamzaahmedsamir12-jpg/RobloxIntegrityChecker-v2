@@ -86,6 +86,7 @@ internal static class RobloxAuthenticodeVerifier
             if (dataPtr != IntPtr.Zero)
                 Marshal.FreeHGlobal(dataPtr);
             Marshal.DestroyStructure<WinTrustFileInfo>(fileInfoPtr);
+            Marshal.FreeCoTaskMem(fileInfo.FilePath);
             Marshal.FreeHGlobal(fileInfoPtr);
         }
     }
