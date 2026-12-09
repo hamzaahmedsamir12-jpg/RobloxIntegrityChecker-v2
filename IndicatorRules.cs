@@ -11,6 +11,11 @@ public static class IndicatorRules
         "executor", "inject", "exploit", "cheat", "script-hub", "lua-mod", "unlocker"
     ];
 
+    private static readonly string[] FileTerms =
+    [
+        "executor", "inject", "exploit", "cheat", "script-hub", "lua-mod", "unlocker"
+    ];
+
     private static readonly string[] SettingTerms =
     [
         "teleport", "speedhack", "flyhack", "hitbox", "noclip", "no_clip",
@@ -19,6 +24,9 @@ public static class IndicatorRules
 
     public static bool HasProcessKeyword(string? value) =>
         ContainsAny(value, ProcessTerms);
+
+    public static bool HasFileReviewName(string? value) =>
+        ContainsAny(value, FileTerms);
 
     public static bool HasReviewSettingName(string? value) =>
         ContainsAny(value, SettingTerms);
