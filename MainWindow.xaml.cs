@@ -153,8 +153,10 @@ public partial class MainWindow : Window
         _scanCancellation = new CancellationTokenSource();
         ExportJsonButton.IsEnabled = false;
         ExportTextButton.IsEnabled = false;
+        ExportHtmlButton.IsEnabled = false;
         DetectionExportJsonButton.IsEnabled = false;
         DetectionExportTextButton.IsEnabled = false;
+        DetectionExportHtmlButton.IsEnabled = false;
         _items.Clear();
         DetailsBox.Clear();
         CheatDetectionDetailsBox.Text = "Scanning… findings will appear here as they are discovered.";
@@ -192,8 +194,8 @@ public partial class MainWindow : Window
 
             RefreshCheatIndicators();
             UpdateCounts();
-            ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = true;
-            DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = true;
+            ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = ExportHtmlButton.IsEnabled = true;
+            DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = DetectionExportHtmlButton.IsEnabled = true;
 
             StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
             DetectionStatusText.Text = $"{_lastReport.ScanMode} completed — {_lastReport.Findings.Count:N0} observations recorded.";
@@ -656,6 +658,31 @@ public partial class MainWindow : Window
 
             File.WriteAllText(dialog.FileName, builder.ToString());
             Log($"Text report exported to {dialog.FileName}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Export error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ExportHtml_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastReport == null) return;
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "HTML investigation report (*.html)|*.html",
+            FileName = $"RobloxInvestigation-{DateTime.Now:yyyyMMdd-HHmmss}.html"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            var report = CreateExportReport();
+            File.WriteAllText(dialog.FileName, HtmlReportExporter.Build(report), new UTF8Encoding(false));
+            Log($"HTML report exported to {dialog.FileName}");
+            MessageBox.Show("The HTML report was created. Review it before sharing; it may contain file paths and other investigation details.",
+                "Report exported", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
