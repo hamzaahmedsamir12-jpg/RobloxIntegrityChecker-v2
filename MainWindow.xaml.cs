@@ -45,7 +45,7 @@ public partial class MainWindow : Window
 
         Log("Application ready. Standard user permissions are sufficient for supported checks.");
         Log("Read-only inspection only. Findings are indicators, not proof of cheating or malware.");
-        Navigate("CheatDetection");
+        Navigate("Dashboard");
         UpdateCatalogStatus();
     }
 
