@@ -33,8 +33,12 @@ public sealed class Scanner
             ScanRobloxModules();
             _progress(48, "Inspecting Roblox client files and FastFlag overrides");
             ScanRobloxFiles();
-            _progress(68, "Inspecting Roblox-specific configuration only");
-            _progress(83, "Inspecting registry and named-pipe indicators");
+            _progress(55, "Scanning accessible folders across local fixed drives");
+            ScanWholePcFileNames();
+            _progress(76, "Reviewing installed applications and startup entries");
+            ScanInstalledApplications();
+            ScanStartupEntries();
+            _progress(88, "Inspecting registry and named-pipe indicators");
             ScanRegistry();
             ScanNamedPipes();
             _progress(96, "Finalizing evidence");
@@ -212,6 +216,203 @@ public sealed class Scanner
     {
         string[] terms = ["teleport", "speed", "fly", "hitbox", "noclip", "no_clip", "camera", "fps", "visual", "render", "physics"];
         return terms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Read-only filename and folder metadata sweep across accessible fixed drives.
+    // Windows internals and protected system locations are intentionally excluded.
+    private void ScanWholePcFileNames()
+    {
+        int filesVisited = 0;
+        int matchesRecorded = 0;
+        int inaccessibleFolders = 0;
+        const int maxDetailedMatches = 250;
+
+        string[] excludedDirectoryNames =
+        [
+            "Windows", "$Recycle.Bin", "System Volume Information", "Recovery",
+            "PerfLogs", "Config.Msi", "MSOCache", "$WinREAgent"
+        ];
+
+        foreach (var drive in DriveInfo.GetDrives().Where(d =>
+                     d.DriveType == DriveType.Fixed && d.IsReady))
+        {
+            _log($"Scanning accessible filenames on {drive.Name} (read-only).");
+            var pending = new Stack<string>();
+            pending.Push(drive.RootDirectory.FullName);
+
+            while (pending.Count > 0)
+            {
+                string directory = pending.Pop();
+                try
+                {
+                    var info = new DirectoryInfo(directory);
+                    if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+                        continue;
+
+                    foreach (var file in info.EnumerateFiles())
+                    {
+                        filesVisited++;
+                        string fileName = file.Name;
+                        if (SuspiciousTerms.Any(term =>
+                                fileName.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            matchesRecorded++;
+                            if (matchesRecorded <= maxDetailedMatches)
+                            {
+                                Add("Suspicious", "PC-wide filename review", "Filename matches a broad review keyword",
+                                    $"Path={file.FullName}; Size={file.Length} bytes; Modified={file.LastWriteTime:g}",
+                                    "A filename on an accessible local fixed drive contains a broad keyword sometimes associated with modification tools. This is only a filename match: it does not establish what the file contains, whether it is executable, whether it ran, or whether it interacted with Roblox.",
+                                    confidence: "Low",
+                                    action: "Review the file with the computer owner. Verify its publisher and origin; do not delete or accuse based on the filename alone.",
+                                    indicatorType: "Cheat-related indicator");
+                            }
+                        }
+
+                        if (filesVisited % 5000 == 0)
+                            _progress(55, $"PC-wide metadata scan: {filesVisited:N0} files checked; {matchesRecorded:N0} filename matches");
+                    }
+
+                    foreach (var child in info.EnumerateDirectories())
+                    {
+                        if (excludedDirectoryNames.Contains(child.Name, StringComparer.OrdinalIgnoreCase))
+                            continue;
+                        try
+                        {
+                            if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
+                                continue;
+                            pending.Push(child.FullName);
+                        }
+                        catch (UnauthorizedAccessException) { inaccessibleFolders++; }
+                        catch (IOException) { inaccessibleFolders++; }
+                    }
+                }
+                catch (UnauthorizedAccessException) { inaccessibleFolders++; }
+                catch (IOException) { inaccessibleFolders++; }
+                catch (System.Security.SecurityException) { inaccessibleFolders++; }
+            }
+        }
+
+        _log($"PC-wide filename scan finished: {filesVisited:N0} files visited, {matchesRecorded:N0} keyword matches, {inaccessibleFolders:N0} inaccessible folders.");
+        if (matchesRecorded > maxDetailedMatches)
+            Add("Suspicious", "PC-wide filename review", "Additional filename matches omitted from detailed list",
+                $"{matchesRecorded - maxDetailedMatches} additional matches were found beyond the {maxDetailedMatches} detailed-result display limit.",
+                "The scanner limits detailed filename findings to keep reports manageable. The scan continued through accessible folders.",
+                confidence: "Informational",
+                action: "Narrow the search by reviewing the detailed results and manually inspecting relevant folders.",
+                indicatorType: "Cheat-related indicator");
+
+        Add("Clean", "PC-wide scan coverage", "Accessible local fixed-drive filename scan completed",
+            $"Files visited={filesVisited:N0}; Keyword matches={matchesRecorded:N0}; Inaccessible folders={inaccessibleFolders:N0}; Protected OS/system folders excluded.",
+            "The scanner reviewed accessible file and folder metadata across ready local fixed drives. It did not inspect file contents, arbitrary memory, or protected Windows internals. Network drives and removable drives are not included.",
+            confidence: "Informational",
+            action: "Treat filename matches as leads only. A clean filename scan cannot prove a computer is free of cheats.");
+    }
+
+    private void ScanInstalledApplications()
+    {
+        string[] uninstallPaths =
+        [
+            @"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+            @"Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
+        ];
+
+        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        foreach (string keyPath in uninstallPaths)
+        {
+            try
+            {
+                using var root = hive.OpenSubKey(keyPath);
+                if (root == null) continue;
+                foreach (string subKeyName in root.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var app = root.OpenSubKey(subKeyName);
+                        string displayName = app?.GetValue("DisplayName")?.ToString() ?? "";
+                        string publisher = app?.GetValue("Publisher")?.ToString() ?? "";
+                        string installLocation = app?.GetValue("InstallLocation")?.ToString() ?? "";
+                        string combined = $"{displayName} {installLocation}";
+                        if (string.IsNullOrWhiteSpace(displayName) ||
+                            !SuspiciousTerms.Any(term => combined.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                            continue;
+
+                        Add("Suspicious", "Installed application review", "Installed-app metadata matches a broad keyword",
+                            $"Name={displayName}; Publisher={publisher}; InstallLocation={installLocation}; Registry={hive.Name}\\{keyPath}\\{subKeyName}",
+                            "Installed-app metadata contains a broad keyword. This is not a verdict: application names and installation paths can be misleading, and legitimate developer or utility software may match.",
+                            confidence: "Low",
+                            action: "Ask the computer owner what the application is and verify its publisher and origin.",
+                            indicatorType: "Cheat-related indicator");
+                    }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+                    {
+                        _log($"Could not inspect installed-app registry entry: {ex.GetType().Name}");
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+            {
+                _log($"Installed-app registry access limitation: {ex.GetType().Name}");
+            }
+        }
+    }
+
+    private void ScanStartupEntries()
+    {
+        string[] runKeys =
+        [
+            @"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+            @"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
+        ];
+
+        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        foreach (string keyPath in runKeys)
+        {
+            try
+            {
+                using var key = hive.OpenSubKey(keyPath);
+                if (key == null) continue;
+                foreach (string valueName in key.GetValueNames())
+                {
+                    string command = key.GetValue(valueName)?.ToString() ?? "";
+                    if (!SuspiciousTerms.Any(term =>
+                            $"{valueName} {command}".Contains(term, StringComparison.OrdinalIgnoreCase)))
+                        continue;
+
+                    Add("Suspicious", "Startup entry review", "Startup metadata matches a broad keyword",
+                        $"Hive={hive.Name}; Key={keyPath}; Name={valueName}; Command={command}",
+                        "A Windows startup entry contains a broad keyword. Startup entries can belong to legitimate software; this does not prove that the program is malicious or cheats in Roblox.",
+                        confidence: "Low",
+                        action: "Review the entry with the computer owner and verify the referenced program before changing startup settings.",
+                        indicatorType: "Cheat-related indicator");
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+            {
+                _log($"Startup registry access limitation: {ex.GetType().Name}");
+            }
+        }
+
+        string startupFolder = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        try
+        {
+            if (Directory.Exists(startupFolder))
+            foreach (string file in Directory.EnumerateFiles(startupFolder))
+            {
+                string name = Path.GetFileName(file);
+                if (!SuspiciousTerms.Any(term => name.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                Add("Suspicious", "Startup folder review", "Startup filename matches a broad keyword",
+                    $"Path={file}",
+                    "A file in the current user's Startup folder matches a broad keyword. The name alone does not establish its purpose or behavior.",
+                    confidence: "Low",
+                    action: "Ask the owner about the item and verify its publisher before taking action.",
+                    indicatorType: "Cheat-related indicator");
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            _log($"Startup folder access limitation: {ex.GetType().Name}");
+        }
     }
 
     private void ScanRegistry()
