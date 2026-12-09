@@ -45,7 +45,7 @@ public partial class MainWindow : Window
 
         Log("Application ready. Standard user permissions are sufficient for supported checks.");
         Log("Read-only inspection only. Findings are indicators, not proof of cheating or malware.");
-        Navigate("Dashboard");
+        Navigate("CheatDetection");
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -141,26 +141,46 @@ public partial class MainWindow : Window
 
     private async void ScanButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!ScanButton.IsEnabled) return;
+        if (!ScanButton.IsEnabled || !DetectionScanButton.IsEnabled) return;
 
+        bool keepDetectionPageVisible = CheatDetectionPage.Visibility == Visibility.Visible;
+        _lastReport = null;
         ScanButton.IsEnabled = false;
+        DetectionScanButton.IsEnabled = false;
         CancelScanButton.IsEnabled = true;
+        DetectionCancelButton.IsEnabled = true;
         _scanCancellation = new CancellationTokenSource();
         ExportJsonButton.IsEnabled = false;
         ExportTextButton.IsEnabled = false;
+        DetectionExportJsonButton.IsEnabled = false;
+        DetectionExportTextButton.IsEnabled = false;
         _items.Clear();
         DetailsBox.Clear();
+        CheatDetectionDetailsBox.Text = "Scanning… findings will appear here as they are discovered.";
         ScanProgress.Value = 0;
         ProgressText.Text = "0%";
         StatusText.Text = "Preparing read-only inspection…";
-        Navigate("Scanner");
+        DetectionProgressBar.Value = 0;
+        DetectionProgressText.Text = "0%";
+        DetectionStatusText.Text = "Preparing read-only inspection…";
+
+        if (!keepDetectionPageVisible)
+            Navigate("Scanner");
 
         var timer = Stopwatch.StartNew();
         var scanner = new Scanner(Log, (value, status) => Dispatcher.Invoke(() =>
         {
-            ScanProgress.Value = Math.Clamp(value, 0, 100);
-            ProgressText.Text = $"{Math.Clamp(value, 0, 100)}%";
+            int percentage = Math.Clamp(value, 0, 100);
+            ScanProgress.Value = percentage;
+            ProgressText.Text = $"{percentage}%";
             StatusText.Text = status;
+            DetectionProgressBar.Value = percentage;
+            DetectionProgressText.Text = $"{percentage}%";
+            DetectionStatusText.Text = status;
+        }), finding => Dispatcher.Invoke(() =>
+        {
+            _items.Add(finding);
+            UpdateCounts();
         }));
 
         try
@@ -169,14 +189,15 @@ public partial class MainWindow : Window
             timer.Stop();
             _lastDuration = timer.Elapsed;
 
-            foreach (var finding in _lastReport.Findings)
-                _items.Add(finding);
-
             RefreshCheatIndicators();
             UpdateCounts();
             ExportJsonButton.IsEnabled = ExportTextButton.IsEnabled = true;
+            DetectionExportJsonButton.IsEnabled = DetectionExportTextButton.IsEnabled = true;
 
             StatusText.Text = $"Completed at {_lastReport.FinishedAt:T} — review all observations.";
+            DetectionStatusText.Text = $"Completed — {_lastReport.Findings.Count:N0} observations recorded.";
+            DetectionProgressBar.Value = 100;
+            DetectionProgressText.Text = "100%";
             DashboardStatus.Text = $"Last inspection completed {_lastReport.FinishedAt:g}. {_lastReport.Findings.Count} observations recorded.";
             LastScanText.Text = _lastReport.FinishedAt.ToString("g");
             ScanDurationText.Text = FormatDuration(_lastDuration);
@@ -191,14 +212,18 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
             timer.Stop();
-            StatusText.Text = "Inspection cancelled. Partial results were not saved as a completed scan.";
+            StatusText.Text = "Inspection cancelled. Partial live results remain visible but were not saved as a completed scan.";
+            DetectionStatusText.Text = "Cancelled — partial observations are shown below; this run was not saved.";
             ProgressText.Text = "CANCELLED";
+            DetectionProgressText.Text = "CANCELLED";
+            UpdateCounts();
             Log("Inspection cancelled by the user.");
         }
         catch (Exception ex)
         {
             timer.Stop();
             StatusText.Text = "Inspection failed.";
+            DetectionStatusText.Text = "Inspection failed. See the live activity log for details.";
             Log($"ERROR: {ex}");
             MessageBox.Show(ex.Message, "Inspection error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -207,7 +232,9 @@ public partial class MainWindow : Window
             _scanCancellation?.Dispose();
             _scanCancellation = null;
             ScanButton.IsEnabled = true;
+            DetectionScanButton.IsEnabled = true;
             CancelScanButton.IsEnabled = false;
+            DetectionCancelButton.IsEnabled = false;
         }
     }
 
@@ -215,7 +242,9 @@ public partial class MainWindow : Window
     {
         if (_scanCancellation == null) return;
         CancelScanButton.IsEnabled = false;
+        DetectionCancelButton.IsEnabled = false;
         StatusText.Text = "Cancellation requested…";
+        DetectionStatusText.Text = "Cancellation requested…";
         _scanCancellation.Cancel();
     }
 
@@ -257,14 +286,20 @@ public partial class MainWindow : Window
 
     private void CheatSearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyCheatFilter();
 
+    private void CheatFilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyCheatFilter();
+
     private void ApplyCheatFilter()
     {
         if (CheatDetectionGrid == null) return;
         string query = CheatSearchBox?.Text?.Trim() ?? "";
+        int selectedFilter = CheatFilterCombo?.SelectedIndex ?? 0;
         var matches = _cheatIndicators.Where(f =>
-            string.IsNullOrWhiteSpace(query) ||
-            $"{f.Title} {f.Category} {f.Evidence} {f.Explanation} {f.Confidence}"
-                .Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+            (selectedFilter == 0 ||
+             (selectedFilter == 1 && f.IndicatorType == "Review lead") ||
+             (selectedFilter == 2 && f.IndicatorType == "Verified cheat signature")) &&
+            (string.IsNullOrWhiteSpace(query) ||
+             $"{f.Title} {f.Category} {f.Evidence} {f.Explanation} {f.Confidence}"
+                .Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
         CheatDetectionGrid.ItemsSource = matches;
         CheatFilterCount.Text = $"{matches.Count} of {_cheatIndicators.Count} matches shown";
     }
