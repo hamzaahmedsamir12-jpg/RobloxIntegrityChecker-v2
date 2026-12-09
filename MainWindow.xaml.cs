@@ -104,7 +104,7 @@ public partial class MainWindow : Window
 
         PageSubtitle.Text = page switch
         {
-            "Dashboard" => "Your local Roblox integrity workspace",
+            "Dashboard" => "Strict, local Roblox file checks",
             "Scanner" => "Run and monitor a transparent, read-only inspection",
             "Findings" => "Review basic scan notes separately from confirmed cheat matches",
             "CheatDetection" => "Only exact matches to verified cheat-file signatures appear here",
@@ -660,9 +660,9 @@ public partial class MainWindow : Window
             builder.AppendLine("SCAN COVERAGE");
             builder.AppendLine($"Fixed drives inspected: {(report.ScanMode == "Full PC scan" ? report.FixedDrivesInspected.ToString() : "Not applicable to Roblox-focused scan")}");
             builder.AppendLine($"Files visited: {report.FilesVisited:N0}");
-            builder.AppendLine($"Filename keyword matches: {report.KeywordMatches:N0}");
+            builder.AppendLine("Keyword-based cheat flags: Disabled (strict detection only)");
             builder.AppendLine($"Inaccessible folders: {report.InaccessibleFolders:N0}");
-            builder.AppendLine($"Additional matches omitted from detailed list: {report.DetailedMatchesOmitted:N0}");
+            builder.AppendLine("Only exact matches to verified file signatures count as confirmed cheats.");
             builder.AppendLine("Coverage counts apply only to the accessible fixed-drive filename/folder metadata pass.");
             builder.AppendLine();
             builder.AppendLine("LIMITATIONS");
