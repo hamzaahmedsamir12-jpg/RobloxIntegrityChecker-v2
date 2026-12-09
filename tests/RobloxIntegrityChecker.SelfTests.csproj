@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../RobloxIntegrityChecker.csproj" />
+    <ProjectReference Include="../RobloxIntegrityChecker.csproj" />
   </ItemGroup>
 </Project>
