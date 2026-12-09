@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private bool _autoSave = true;
     private bool _loading;
     private TimeSpan _lastDuration = TimeSpan.Zero;
+    private CancellationTokenSource? _scanCancellation;
 
     public MainWindow()
     {
@@ -143,6 +144,8 @@ public partial class MainWindow : Window
         if (!ScanButton.IsEnabled) return;
 
         ScanButton.IsEnabled = false;
+        CancelScanButton.IsEnabled = true;
+        _scanCancellation = new CancellationTokenSource();
         ExportJsonButton.IsEnabled = false;
         ExportTextButton.IsEnabled = false;
         _items.Clear();
@@ -162,7 +165,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _lastReport = await scanner.RunAsync();
+            _lastReport = await scanner.RunAsync(_scanCancellation.Token);
             timer.Stop();
             _lastDuration = timer.Elapsed;
 
@@ -185,6 +188,13 @@ public partial class MainWindow : Window
             Log($"Inspection completed in {FormatDuration(_lastDuration)}. Review leads are not confirmed threats.");
             Navigate("CheatDetection");
         }
+        catch (OperationCanceledException)
+        {
+            timer.Stop();
+            StatusText.Text = "Inspection cancelled. Partial results were not saved as a completed scan.";
+            ProgressText.Text = "CANCELLED";
+            Log("Inspection cancelled by the user.");
+        }
         catch (Exception ex)
         {
             timer.Stop();
@@ -194,8 +204,19 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _scanCancellation?.Dispose();
+            _scanCancellation = null;
             ScanButton.IsEnabled = true;
+            CancelScanButton.IsEnabled = false;
         }
+    }
+
+    private void CancelScanButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_scanCancellation == null) return;
+        CancelScanButton.IsEnabled = false;
+        StatusText.Text = "Cancellation requested…";
+        _scanCancellation.Cancel();
     }
 
     private static string FormatDuration(TimeSpan duration)
