@@ -20,7 +20,9 @@ public sealed class ScanReport
     public DateTime FinishedAt { get; set; }
     public string Host { get; set; } = Environment.MachineName;
     public string Scope { get; set; } = "Voluntary, read-only review of accessible local fixed-drive file and folder metadata (including hashes and available version/certificate details for keyword-matched files), installed-app and startup metadata, running processes, Roblox files/modules, and selected registry locations. Findings are leads, not proof of cheating.";
-    public string ToolVersion { get; set; } = "2.0";
+    public string ToolVersion { get; set; } = "2.1";
+    public string SignatureCatalogVersion { get; set; } = "not loaded";
+    public int SignatureCatalogEntryCount { get; set; }
     public List<string> Limitations { get; set; } = new()
     {
         "No scan can prove that a player cheated or did not cheat.",
@@ -29,8 +31,10 @@ public sealed class ScanReport
         "Client settings files and filenames can be legitimate and must be reviewed against a trusted policy.",
         "The PC-wide sweep checks accessible file and folder metadata only; it does not inspect arbitrary file contents or prove whether a program executed.",
         "Protected Windows/system folders, reparse-point targets, inaccessible folders, network drives, and removable drives are not covered by the local fixed-drive sweep.",
-        "Keyword matches can be false positives; the scanner does not use a verified global cheat signature database.",
-        "SHA-256 values are file fingerprints for identification and comparison; a hash is not a cheat verdict unless it matches a trusted, current signature source.",
+        "Keyword matches are review leads only and never produce a confirmed-cheat verdict.",
+        "Verified detections require an exact SHA-256 match against the bundled curated signature catalog. The catalog is empty until independently verified entries are added, so this build currently cannot confirm known cheat files.",
+        "SHA-256 values are file fingerprints. Only an exact match against a documented, independently verified catalog entry can produce a verified file-signature detection.",
+        "A verified file match identifies the file bytes, not whether a person executed it or cheated during a Roblox session.",
         "File-version and certificate metadata are descriptive evidence only. Certificate presence or publisher text is not equivalent to full Authenticode trust validation."
     };
     public List<Finding> Findings { get; set; } = new();
