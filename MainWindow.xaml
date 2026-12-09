@@ -1,7 +1,7 @@
 <Window x:Class="RobloxIntegrityChecker.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Roblox Integrity Checker 3.0" Height="900" Width="1480" MinHeight="700" MinWidth="1080"
+ Title="Roblox Integrity Checker 4.0" Height="900" Width="1480" MinHeight="700" MinWidth="1080"
  Background="#0B0F17" Foreground="#E8ECF5" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" Loaded="Window_Loaded">
  <Window.Resources>
@@ -78,7 +78,7 @@
        <TextBlock Text="R" FontSize="26" FontWeight="Bold" Foreground="#171D2A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0"><TextBlock Text="INTEGRITY" FontSize="15" FontWeight="Bold" Foreground="#E8ECF5"/>
-       <TextBlock Text="CHECKER  /  3.0" FontSize="9" Foreground="#6558E8" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+       <TextBlock Text="CHECKER  /  4.0" FontSize="9" Foreground="#6558E8" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
      </Grid>
      <Border Height="1" Background="#2A3444" Margin="0,22,0,20"/>
      <TextBlock Text="WORKSPACE" Foreground="#7F8BA0" FontSize="9" FontWeight="Bold" Margin="5,0,0,9"/>
@@ -93,7 +93,7 @@
      <StackPanel><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#18A875" VerticalAlignment="Center" Margin="0,0,8,0"/>
       <TextBlock Text="LOCAL INSPECTION" Foreground="#67D0A8" FontSize="9" FontWeight="Bold"/></StackPanel>
       <TextBlock Text="Read-only by design. No uploads, automatic accusations or bans." Foreground="#A4AEC0" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="15"/>
-      <TextBlock Text="COMMUNITY TOOL  •  V3.0" Foreground="#7F8BA0" FontSize="8" Margin="0,13,0,0"/></StackPanel>
+      <TextBlock Text="COMMUNITY TOOL  •  V4.0" Foreground="#7F8BA0" FontSize="8" Margin="0,13,0,0"/></StackPanel>
     </Border>
    </Grid>
   </Border>
@@ -118,8 +118,8 @@
       </Grid>
      </Border>
      <Grid Margin="0,18,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="0" Background="#17352E" BorderBrush="#285B4B" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,0,7,0"><StackPanel>
-       <TextBlock Text="CONFIRMED CHEATS" Foreground="#FF9B9B" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#70D5AF" Margin="0,7,0,0"/>
+      <Border Grid.Column="0" Background="#301B24" BorderBrush="#764050" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,0,7,0"><StackPanel>
+       <TextBlock Text="CONFIRMED CHEATS" Foreground="#FF9B9B" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#FF9B9B" Margin="0,7,0,0"/>
        <TextBlock Text="Exact verified hash matches only" Foreground="#D4A5A5" FontSize="10"/></StackPanel></Border>
       <Border Grid.Column="1" Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="13" Padding="18" Margin="4,0"><StackPanel>
        <TextBlock Text="UNVERIFIED FLAGS" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#F1C987" Margin="0,7,0,0"/>
@@ -149,7 +149,7 @@
       <TextBlock Text="INSPECTION ENGINE" Style="{StaticResource Eyebrow}"/><TextBlock Text="Scan this computer." FontSize="23" FontWeight="Bold" Margin="0,8,0,5"/>
       <TextBlock Text="Choose a scan scope and start. Only verified file hashes count as cheat detections. You can cancel at any time." Style="{StaticResource MutedText}" Margin="0,0,0,17"/>
       <TextBlock Text="SCAN SCOPE" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
-      <ComboBox x:Name="ScanModeCombo" Width="220" HorizontalAlignment="Left" SelectedIndex="0" ToolTip="Full PC scan checks accessible fixed-drive filenames, installed apps, startup entries and selected registry locations. Roblox-focused scan skips those broad checks.">
+      <ComboBox x:Name="ScanModeCombo" Width="220" HorizontalAlignment="Left" SelectedIndex="0" ToolTip="Full PC scan checks Roblox activity and, when verified signatures are loaded, executable hashes across accessible fixed drives. Roblox-focused scan checks Roblox locations only.">
        <ComboBoxItem Content="Full PC scan"/><ComboBoxItem Content="Roblox-focused scan"/></ComboBox>
       <WrapPanel Margin="0,13,0,0">
        <Button x:Name="ScanButton" Style="{StaticResource Primary}" Content="▶   START INSPECTION" Width="190" Height="43" Click="ScanButton_Click"/>
@@ -164,8 +164,8 @@
       <ProgressBar x:Name="ScanProgress" Height="9" Minimum="0" Maximum="100" Background="#2B3546" Foreground="#6558E8" BorderThickness="0" Margin="0,10,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Card}" Margin="0,15,0,0"><StackPanel><TextBlock Text="LIVE ACTIVITY" Style="{StaticResource Eyebrow}"/>
-      <TextBlock Text="Inspection log" FontSize="16" FontWeight="Bold" Margin="0,6,0,12"/>
-      <TextBox x:Name="LogBox" Height="300" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="10" VerticalContentAlignment="Top"/></StackPanel></Border>
+      <TextBlock Text="Scan activity" FontSize="16" FontWeight="Bold" Margin="0,6,0,12"/>
+      <TextBox x:Name="LogBox" Height="300" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas" FontSize="10" VerticalContentAlignment="Top"/></StackPanel></Border>
     </StackPanel></ScrollViewer>
 
     <Grid x:Name="FindingsPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -188,13 +188,13 @@
 
     <Grid x:Name="CheatDetectionPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <StackPanel Grid.Row="0" Margin="0,0,0,12">
-      <Border Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="14" Padding="17"><Grid>
+      <Border Background="#301B24" BorderBrush="#764050" BorderThickness="1" CornerRadius="14" Padding="17"><Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <StackPanel><TextBlock Text="STRICT DETECTION  /  EXACT MATCHES ONLY" Foreground="#FFB2B2" FontSize="9" FontWeight="Bold"/>
         <TextBlock Text="Confirmed cheat matches." FontSize="21" FontWeight="Bold" Margin="0,6,0,4"/>
         <TextBlock Text="A result appears here only when a file's SHA-256 exactly matches a verified cheat signature. No keyword guesses." Foreground="#D6B6B6" TextWrapping="Wrap" MaxWidth="720" FontSize="10"/>
         <TextBlock x:Name="CatalogStatusText" Text="Verified hash catalog: checking…" Foreground="#E8B96C" FontSize="9" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
-       <Border Grid.Column="1" Background="#44331D" BorderBrush="#70552F" BorderThickness="1" CornerRadius="11" Padding="14,9" VerticalAlignment="Center">
+       <Border Grid.Column="1" Background="#40232F" BorderBrush="#764050" BorderThickness="1" CornerRadius="11" Padding="14,9" VerticalAlignment="Center">
         <StackPanel><TextBlock Text="CONFIRMED CHEATS" Foreground="#FFB2B2" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center"/>
          <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#F1C987" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center"/>
          <TextBlock Text="SIGNATURES LOADED" Foreground="#67D0A8" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,7,0,0"/>
@@ -269,7 +269,7 @@
      </StackPanel></Border>
      <Border Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,14,0,0"><StackPanel>
       <TextBlock Text="ABOUT DETECTION LIMITS" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
-      <TextBlock Text="Verified file matches require an exact hash in the maintained signature catalog. Heuristic observations remain review leads. Neither category, by itself, proves cheating or malware." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16" Margin="0,8,0,0"/>
+      <TextBlock Text="Only exact matches to verified file signatures count as cheats. Names, settings and unsigned files are ignored. A zero count is not proof that the PC is clean." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16" Margin="0,8,0,0"/>
      </StackPanel></Border>
     </StackPanel></ScrollViewer>
    </Grid>
