@@ -45,17 +45,15 @@ public sealed class ScanReport
     public int FixedDrivesInspected { get; set; }
     public List<string> Limitations { get; set; } = new()
     {
-        "No scan can prove that a player cheated or did not cheat.",
-        "This tool does not inspect arbitrary process memory, remote handles, remote threads, or network traffic.",
-        "Unsigned and third-party modules can be legitimate; publisher-name checks are not full certificate-chain validation.",
-        "Client settings files and filenames can be legitimate and must be reviewed against a trusted policy.",
-        "The PC-wide sweep checks accessible file and folder metadata only; it does not inspect arbitrary file contents or prove whether a program executed.",
-        "Protected Windows/system folders, reparse-point targets, inaccessible folders, network drives, and removable drives are not covered by the local fixed-drive sweep.",
-        "Keyword matches are review leads only and never produce a confirmed-cheat verdict.",
-        "Verified detections require an exact SHA-256 match against the bundled curated signature catalog. The catalog is empty until independently verified entries are added, so this build currently cannot confirm known cheat files.",
-        "SHA-256 values are file fingerprints. Only an exact match against a documented, independently verified catalog entry can produce a verified file-signature detection.",
-        "A verified file match identifies the file bytes, not whether a person executed it or cheated during a Roblox session.",
-        "File-version and certificate metadata are descriptive evidence only. Certificate presence or publisher text is not equivalent to full Authenticode trust validation."
+        "Only an exact SHA-256 match against an independently verified catalog entry is counted as a confirmed cheat file.",
+        "The bundled signature catalog is empty in this build. Until trusted entries are added, the app cannot confirm known cheat files.",
+        "A zero match count is not proof that the computer is clean.",
+        "A file hash match identifies file bytes. It does not prove that the file was opened, injected, or used in a Roblox session.",
+        "This tool does not inspect arbitrary process memory, remote handles, remote threads, manual-mapped images, or network traffic.",
+        "The full scan checks executable files on accessible fixed drives only when the verified catalog contains entries.",
+        "Protected Windows folders, reparse-point targets, inaccessible folders, network drives, and removable drives are not covered by the fixed-drive scan.",
+        "Unverified names, settings, unsigned modules, installed-app names, startup entries, and registry keywords are ignored rather than labelled as cheats.",
+        "Standard user permissions may limit which running Roblox modules Windows allows the app to inspect."
     };
     public List<Finding> Findings { get; set; } = new();
 }
