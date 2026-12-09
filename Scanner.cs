@@ -54,16 +54,16 @@ public sealed class Scanner
             SignatureCatalogEntryCount = VerifiedCheatSignatureCatalog.Count,
             ScanMode = _fullPcScan ? "Full PC scan" : "Roblox-focused scan",
             Scope = _fullPcScan
-                ? "Voluntary, read-only inspection of accessible local fixed-drive filename/folder metadata, selected Roblox files/modules, processes, installed-app and startup metadata, and selected registry locations. Findings are leads, not proof of cheating."
-                : "Voluntary, read-only Roblox-focused inspection of visible processes, accessible Roblox process modules, and the local Roblox client configuration folder. Whole-PC filename, installed-app, startup, and broad registry sweeps were skipped. Findings are leads, not proof of cheating."
+                ? "Read-only strict inspection of visible Roblox processes, accessible Roblox modules and local Roblox files. If a verified signature catalog is present, executable files on accessible fixed drives are checked for exact SHA-256 matches. Unverified keyword flags are ignored."
+                : "Read-only strict inspection of visible Roblox processes, accessible Roblox modules and local Roblox client files. Broad keyword sweeps are not used as cheat detections."
         };
         _signatureCheckedPaths.Clear();
         if (VerifiedCheatSignatureCatalog.Count == 0)
-            Add("Clean", "Detection coverage", "Verified signature catalog is empty",
+            Add("Clean", "Detection status", "Strict detection catalog is not configured",
                 $"Catalog version={VerifiedCheatSignatureCatalog.Version}; entries=0",
-                "Strict detections require an exact SHA-256 match against a maintained, independently verified catalog. No catalog entries are configured in this build, so it cannot produce verified-cheat verdicts yet. Heuristic observations remain review leads.",
+                "This build only counts exact matches against a verified SHA-256 catalog. The catalog currently has no entries, so no file can be confirmed by this build. Unverified names and suspicious-looking settings are ignored, not counted as cheats.",
                 confidence: "Informational",
-                action: "Do not interpret zero verified detections as a clean result. Verified catalog entries require independent validation and documented provenance.");
+                action: "A zero count means no catalog match was made. It is not proof that no cheat is present.");
         await Task.Run(() =>
         {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -76,18 +76,15 @@ public sealed class Scanner
             _progress(48, "Inspecting Roblox client files and FastFlag overrides");
             ScanRobloxFiles();
             _cancellationToken.ThrowIfCancellationRequested();
-            if (_fullPcScan)
+            if (_fullPcScan && VerifiedCheatSignatureCatalog.Count > 0)
             {
-                _progress(55, "Scanning accessible folders across local fixed drives");
+                _progress(55, "Checking executable files against verified cheat signatures");
                 ScanWholePcFileNames();
-                _cancellationToken.ThrowIfCancellationRequested();
-                _progress(76, "Reviewing installed applications and startup entries");
-                ScanInstalledApplications();
-                ScanStartupEntries();
-                _cancellationToken.ThrowIfCancellationRequested();
-                _progress(88, "Inspecting registry and named-pipe indicators");
-                ScanRegistry();
-                ScanNamedPipes();
+            }
+            else if (_fullPcScan)
+            {
+                _progress(88, "Strict scan complete; no broad keyword sweep was run");
+                _log("Whole-PC filename, installed-app, startup, registry and named-pipe keyword sweeps are disabled in strict mode. They create leads, not confirmed cheat detections.");
             }
             else
             {
@@ -105,7 +102,8 @@ public sealed class Scanner
         report.FinishedAt = DateTime.Now;
         report.Findings = _findings.OrderByDescending(x => SeverityRank(x.Severity)).ToList();
         _progress(100, "Scan complete");
-        _log($"Finished. {_findings.Count} finding(s) recorded.");
+        int confirmed = _findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType));
+        _log($"Finished. {confirmed:N0} confirmed cheat match(es); {_findings.Count:N0} scan note(s).");
         return report;
     }
 
@@ -118,6 +116,11 @@ public sealed class Scanner
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
         string indicatorType = "Observation", string sourcePath = "", string matchedTerms = "", string reviewPriority = "Low")
     {
+        // Strict mode: ignore every unverified flag. Only exact catalog matches
+        // can appear as detections; normal scan notes remain informational.
+        if (!DetectionPolicy.ShouldRecord(severity, indicatorType))
+            return;
+
         string identityMaterial = string.Join("|", category, title, sourcePath, evidence);
         string evidenceKey = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identityMaterial)));
         if (!_findingKeys.Add(evidenceKey))
