@@ -20,7 +20,7 @@ public sealed class ScanReport
     public DateTime FinishedAt { get; set; }
     public string Host { get; set; } = Environment.MachineName;
     public string Scope { get; set; } = "Voluntary, read-only review of accessible local fixed-drive file and folder metadata (including hashes and available version/certificate details for keyword-matched files), installed-app and startup metadata, running processes, Roblox files/modules, and selected registry locations. Findings are leads, not proof of cheating.";
-    public string ToolVersion { get; set; } = "2.1";
+    public string ToolVersion { get; set; } = "2.3";
     public string SignatureCatalogVersion { get; set; } = "not loaded";
     public int SignatureCatalogEntryCount { get; set; }
     public List<string> Limitations { get; set; } = new()
