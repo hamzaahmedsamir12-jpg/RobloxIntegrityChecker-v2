@@ -3,7 +3,7 @@ using System.Text;
 
 namespace RobloxIntegrityChecker;
 
-internal static class HtmlReportExporter
+public static class HtmlReportExporter
 {
     public static string Build(ScanReport report)
     {
