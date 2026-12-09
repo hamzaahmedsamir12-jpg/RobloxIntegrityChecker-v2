@@ -385,7 +385,7 @@ public sealed class Scanner
     // observation only; it is never treated as proof of cheating.
     private void CheckRobloxExecutableIntegrity(string path, string source)
     {
-        if (string.IsNullOrWhiteSpace(path) || !_robloxIntegrityCheckedPaths.Add(Path.GetFullPath(path)))
+        if (string.IsNullOrWhiteSpace(path) ||\n            !(Path.GetFileName(path).Equals("RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase) ||\n              Path.GetFileName(path).Equals("RobloxPlayerLauncher.exe", StringComparison.OrdinalIgnoreCase)) ||\n            !_robloxIntegrityCheckedPaths.Add(Path.GetFullPath(path)))
             return;
 
         try
