@@ -165,28 +165,37 @@ public sealed class Scanner
 
     private void ScanRobloxModules()
     {
-        foreach (var p in Process.GetProcesses().Where(x => x.ProcessName.Contains("Roblox", StringComparison.OrdinalIgnoreCase)))
+        foreach (var p in Process.GetProcesses())
         {
-            _cancellationToken.ThrowIfCancellationRequested();
-            using (p)
+            try
             {
-                _log($"Inspecting accessible module list for PID {p.Id}.");
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (!p.ProcessName.Contains("Roblox", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                _log($"Checking visible modules for Roblox process PID {p.Id}.");
                 try
                 {
-                    foreach (ProcessModule m in p.Modules)
+                    foreach (ProcessModule module in p.Modules)
                     {
-                        string path = m.FileName ?? "";
-                        if (string.IsNullOrWhiteSpace(path)) continue;
-                        string moduleName = m.ModuleName ?? Path.GetFileName(path);
-                        CheckVerifiedSignature(path, $"Loaded Roblox module {moduleName}");
-
-
+                        _cancellationToken.ThrowIfCancellationRequested();
+                        string path = module.FileName ?? "";
+                        if (!string.IsNullOrWhiteSpace(path))
+                            CheckVerifiedSignature(path, $"Loaded Roblox module {module.ModuleName}");
                     }
                 }
                 catch (Exception ex)
                 {
-                    _log($"Could not inspect every module for PID {p.Id}: {ex.GetType().Name}");
+                    _log($"Windows did not allow full module access for PID {p.Id}: {ex.GetType().Name}");
                 }
+            }
+            catch (Exception ex)
+            {
+                _log($"Could not inspect process {p.Id}: {ex.GetType().Name}");
+            }
+            finally
+            {
+                p.Dispose();
             }
         }
     }
