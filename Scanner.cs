@@ -11,6 +11,7 @@ public sealed class Scanner
     private readonly Action<string> _log;
     private readonly Action<int, string> _progress;
     private readonly List<Finding> _findings = new();
+    private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationToken _cancellationToken;
 
     // Keep the keyword set focused: generic terms such as "inject" and "unlocker"
@@ -28,7 +29,14 @@ public sealed class Scanner
         _cancellationToken = cancellationToken;
         _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
-        var report = new ScanReport { StartedAt = DateTime.Now };
+        var report = new ScanReport { StartedAt = DateTime.Now, SignatureCatalogVersion = VerifiedCheatSignatureCatalog.Version, SignatureCatalogEntryCount = VerifiedCheatSignatureCatalog.Count };
+        _signatureCheckedPaths.Clear();
+        if (VerifiedCheatSignatureCatalog.Count == 0)
+            Add("Clean", "Detection coverage", "Verified signature catalog is empty",
+                $"Catalog version={VerifiedCheatSignatureCatalog.Version}; entries=0",
+                "Strict detections require an exact SHA-256 match against a maintained, independently verified catalog. No catalog entries are configured in this build, so it cannot produce verified-cheat verdicts yet. Heuristic observations remain review leads.",
+                confidence: "Informational",
+                action: "Do not interpret zero verified detections as a clean result. Verified catalog entries require independent validation and documented provenance.");
         await Task.Run(() =>
         {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -61,7 +69,7 @@ public sealed class Scanner
         return report;
     }
 
-    private static int SeverityRank(string s) => s switch { "Suspicious" => 2, "Clean" => 1, _ => 0 };
+    private static int SeverityRank(string s) => s switch { "Detected" => 3, "Suspicious" => 2, "Clean" => 1, _ => 0 };
 
     private void Add(string severity, string category, string title, string evidence, string explanation,
         string advantage = "", string confidence = "Low", string action = "Review with the computer owner; do not treat this finding as proof.",
@@ -86,6 +94,7 @@ public sealed class Scanner
                 string path = "";
                 try { path = p.MainModule?.FileName ?? ""; } catch { }
                 string title = "";
+                CheckVerifiedSignature(path, "Running process image");
                 try { title = p.MainWindowTitle ?? ""; } catch { }
                 bool isRoblox = name.Contains("Roblox", StringComparison.OrdinalIgnoreCase);
                 if (isRoblox)
@@ -102,7 +111,7 @@ public sealed class Scanner
                     Add("Suspicious", "Process", "Process metadata matches a broad tampering heuristic",
                         $"PID={p.Id}; Name={name}; Path={path}; Window={title}",
                         "The process name, path, or window title contains a term sometimes associated with modification tools. This is a weak lead: names and window titles are user-controlled and do not prove that the process interacted with Roblox.",
-                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.", indicatorType: "Cheat-related indicator");
+                        confidence: "Low", action: "Ask the owner what the program is and verify its publisher and origin. Do not treat the name match as proof.", indicatorType: "Review lead");
                 }
             }
             catch (Exception ex) { _log($"Process enumeration limitation: {ex.GetType().Name}"); }
@@ -127,6 +136,7 @@ public sealed class Scanner
                     {
                         string path = m.FileName ?? "";
                         if (string.IsNullOrWhiteSpace(path)) continue;
+                        CheckVerifiedSignature(path, $"Loaded Roblox module {m.ModuleName}");
                         var signature = GetSignatureDescription(path);
                         if (signature.StartsWith("Unsigned", StringComparison.OrdinalIgnoreCase))
                             Add("Suspicious", "Loaded module", "Module signature unavailable",
@@ -198,7 +208,7 @@ public sealed class Scanner
                         $"File={file}; Setting={n}",
                         "The setting name matched a broad keyword. Names alone do not establish the value, whether the setting is recognized, whether it is active, or whether it violates a game's rules.",
                         "Potential client behavior relevance is unknown without a current allowlist and game-specific testing.",
-                        confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.", indicatorType: "Cheat-related indicator");
+                        confidence: "Low", action: "Have a moderator compare the exact key and value against a current, game-specific policy before drawing conclusions.", indicatorType: "Review lead");
             }
             catch (Exception ex) { _log($"Could not parse {file}: {ex.Message}"); }
         }
@@ -212,7 +222,7 @@ public sealed class Scanner
                     Add("Suspicious", "Roblox data file", "Potentially relevant file name",
                         $"Path={f}; SHA256={SafeHash(f)}",
                         "The filename matches a broad heuristic. File contents and provenance require manual validation; a filename alone is not proof of execution or cheating.",
-                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.", indicatorType: "Cheat-related indicator");
+                        confidence: "Low", action: "Ask the owner about the file and verify its origin. Do not delete it based on this finding.", indicatorType: "Review lead");
             }
         }
         catch (Exception ex) { _log($"Roblox directory scan limitation: {ex.Message}"); }
@@ -268,6 +278,7 @@ public sealed class Scanner
                     {
                         _cancellationToken.ThrowIfCancellationRequested();
                         filesVisited++;
+                        CheckVerifiedSignature(file.FullName, "PC-wide executable candidate");
                         string fileName = file.Name;
                         if (SuspiciousTerms.Any(term =>
                                 fileName.Contains(term, StringComparison.OrdinalIgnoreCase)))
@@ -294,7 +305,7 @@ public sealed class Scanner
                                     "A filename contains a broad keyword sometimes associated with modification tools. The report now records a SHA-256 fingerprint and available file-version/certificate metadata to help a reviewer identify the exact file. These metadata fields do not establish that the file is a cheat, that it ran, or that it interacted with Roblox.",
                                     confidence: "Low",
                                     action: "Verify the SHA-256 against a trusted, current source and review the publisher and file origin with the computer owner. Do not delete or accuse based on a keyword match.",
-                                    indicatorType: "Cheat-related indicator");
+                                    indicatorType: "Review lead");
                             }
                         }
 
@@ -323,7 +334,7 @@ public sealed class Scanner
                                         "A folder name contains a broad keyword sometimes associated with modification tools. Folder names are user-controlled and do not establish that the folder contains a cheat or that any program ran.",
                                         confidence: "Low",
                                         action: "Review the folder contents with the computer owner. Do not delete it based on its name alone.",
-                                        indicatorType: "Cheat-related indicator");
+                                        indicatorType: "Review lead");
                                 }
                             }
 
@@ -346,7 +357,7 @@ public sealed class Scanner
                 "The scanner limits detailed filename findings to keep reports manageable. The scan continued through accessible folders.",
                 confidence: "Informational",
                 action: "Narrow the search by reviewing the detailed results and manually inspecting relevant folders.",
-                indicatorType: "Cheat-related indicator");
+                indicatorType: "Review lead");
 
         Add("Clean", "PC-wide scan coverage", "Accessible local fixed-drive filename scan completed",
             $"Files visited={filesVisited:N0}; Keyword matches={matchesRecorded:N0}; Inaccessible folders={inaccessibleFolders:N0}; Protected OS/system folders excluded.",
@@ -389,7 +400,7 @@ public sealed class Scanner
                             "Installed-app metadata contains a broad keyword. This is not a verdict: application names and installation paths can be misleading, and legitimate developer or utility software may match.",
                             confidence: "Low",
                             action: "Ask the computer owner what the application is and verify its publisher and origin.",
-                            indicatorType: "Cheat-related indicator");
+                            indicatorType: "Review lead");
                     }
                     catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
                     {
@@ -432,7 +443,7 @@ public sealed class Scanner
                         "A Windows startup entry contains a broad keyword. Startup entries can belong to legitimate software; this does not prove that the program is malicious or cheats in Roblox.",
                         confidence: "Low",
                         action: "Review the entry with the computer owner and verify the referenced program before changing startup settings.",
-                        indicatorType: "Cheat-related indicator");
+                        indicatorType: "Review lead");
                 }
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -455,7 +466,7 @@ public sealed class Scanner
                     "A file in the current user's Startup folder matches a broad keyword. The name alone does not establish its purpose or behavior.",
                     confidence: "Low",
                     action: "Ask the owner about the item and verify its publisher before taking action.",
-                    indicatorType: "Cheat-related indicator");
+                    indicatorType: "Review lead");
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -483,7 +494,7 @@ public sealed class Scanner
                         Add("Suspicious", "Registry", "Registry subkey matches broad heuristic",
                             $@"Hive={hive.Name}; Key={key}\{sub}",
                             "The subkey name resembles a modification-tool keyword. Registry names are easily changed and can produce false positives.",
-                            confidence: "Low", action: "Treat as a search lead only; inspect the associated application with the owner present.", indicatorType: "Cheat-related indicator");
+                            confidence: "Low", action: "Treat as a search lead only; inspect the associated application with the owner present.", indicatorType: "Review lead");
             }
             catch (Exception ex) { _log($"Registry read limitation: {ex.GetType().Name}"); }
         }
@@ -500,10 +511,34 @@ public sealed class Scanner
                     Add("Suspicious", "Named pipe", "Pipe name matches broad heuristic",
                         $"Pipe={name}",
                         "A named pipe name matches a broad keyword. Pipe names are not authenticated identities and do not establish that a cheat is active.",
-                        confidence: "Low", action: "Do not use this alone for a report or ban recommendation.", indicatorType: "Cheat-related indicator");
+                        confidence: "Low", action: "Do not use this alone for a report or ban recommendation.", indicatorType: "Review lead");
             }
         }
         catch (Exception ex) { _log($"Named-pipe enumeration unavailable: {ex.GetType().Name}"); }
+    }
+
+    private void CheckVerifiedSignature(string path, string source)
+    {
+        if (VerifiedCheatSignatureCatalog.Count == 0 ||
+            !VerifiedCheatSignatureCatalog.IsCandidate(path) ||
+            !_signatureCheckedPaths.Add(path) ||
+            !File.Exists(path))
+            return;
+
+        try
+        {
+            string sha256 = HashFile(path);
+            if (!VerifiedCheatSignatureCatalog.TryMatch(sha256, out var signature))
+                return;
+
+            Add("Detected", "Verified file signature", "Verified cheat-related file signature match",
+                $"Path={path}; SHA256={sha256}; Match={signature.Name}; Catalog={VerifiedCheatSignatureCatalog.Version}; Source={signature.Source}; Reference={signature.Reference}; VerifiedOn={signature.VerifiedOn}; Scan source={source}",
+                "The file's SHA-256 exactly matches an entry in the local curated signature catalog. This identifies the file bytes as a known catalogued artifact; it does not prove the file was executed or used to cheat in a Roblox session.",
+                confidence: "Exact hash match",
+                action: "Preserve the report and have moderators review the match and its provenance with the computer owner. Do not automatically ban or delete the file.",
+                indicatorType: "Verified cheat signature");
+        }
+        catch (Exception ex) { _log($"Could not hash candidate {Path.GetFileName(path)}: {ex.GetType().Name}"); }
     }
 
     private static string HashFile(string path)
