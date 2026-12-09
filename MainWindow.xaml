@@ -110,23 +110,23 @@
      <Border CornerRadius="18" BorderBrush="#766FF0" BorderThickness="1" Padding="26" Effect="{StaticResource SoftShadow}">
       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#6558E8"/><GradientStop Color="#4A45B9" Offset="0.62"/><GradientStop Color="#37318F" Offset="1"/></LinearGradientBrush></Border.Background>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel VerticalAlignment="Center"><TextBlock Text="ROBLOX INTEGRITY  /  INVESTIGATION WORKSPACE" Style="{StaticResource Eyebrow}"/>
-        <TextBlock Text="Evidence, not assumptions." FontSize="29" FontWeight="Bold" Margin="0,11,0,6"/>
-        <TextBlock Text="Run a transparent local inspection, understand what was observed, and decide what deserves a closer look." Foreground="#F0EFFF" TextWrapping="Wrap" MaxWidth="660" FontSize="12" LineHeight="19"/>
+       <StackPanel VerticalAlignment="Center"><TextBlock Text="ROBLOX INTEGRITY  /  STRICT DETECTION" Style="{StaticResource Eyebrow}"/>
+        <TextBlock Text="Clear results. Strict evidence." FontSize="29" FontWeight="Bold" Margin="0,11,0,6"/>
+        <TextBlock Text="Only exact matches to verified cheat-file signatures count as cheats. Harmless tools and unverified flags are left out." Foreground="#F0EFFF" TextWrapping="Wrap" MaxWidth="660" FontSize="12" LineHeight="19"/>
         <TextBlock x:Name="DashboardStatus" Text="No inspection has been run in this session." Foreground="#171D2A" Margin="0,17,0,0" FontSize="10"/></StackPanel>
        <Button Grid.Column="1" Style="{StaticResource Primary}" Content="OPEN SCANNER   →" Padding="20,15" VerticalAlignment="Center" Click="ScannerNav_Click"/>
       </Grid>
      </Border>
      <Grid Margin="0,18,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Grid.Column="0" Background="#17352E" BorderBrush="#285B4B" BorderThickness="1" CornerRadius="13" Padding="18" Margin="0,0,7,0"><StackPanel>
-       <TextBlock Text="NO INDICATOR" Foreground="#67D0A8" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#70D5AF" Margin="0,7,0,0"/>
-       <TextBlock Text="Observations without a flag" Foreground="#8BBBA8" FontSize="10"/></StackPanel></Border>
+       <TextBlock Text="CONFIRMED CHEATS" Foreground="#FF9B9B" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="CleanCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#70D5AF" Margin="0,7,0,0"/>
+       <TextBlock Text="Exact verified hash matches only" Foreground="#D4A5A5" FontSize="10"/></StackPanel></Border>
       <Border Grid.Column="1" Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="13" Padding="18" Margin="4,0"><StackPanel>
-       <TextBlock Text="REVIEW LEADS" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#F1C987" Margin="0,7,0,0"/>
-       <TextBlock Text="Not confirmed threats" Foreground="#C7A875" FontSize="10"/></StackPanel></Border>
+       <TextBlock Text="UNVERIFIED FLAGS" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="SuspiciousCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#F1C987" Margin="0,7,0,0"/>
+       <TextBlock Text="Ignored — never counted as cheats" Foreground="#9AA6B8" FontSize="10"/></StackPanel></Border>
       <Border Grid.Column="2" Background="#282541" BorderBrush="#514A7A" BorderThickness="1" CornerRadius="13" Padding="18" Margin="7,0,0,0"><StackPanel>
-       <TextBlock Text="TOTAL OBSERVATIONS" Foreground="#6558E8" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#DCD8FF" Margin="0,7,0,0"/>
-       <TextBlock Text="Recorded scan results" Foreground="#B6B0D8" FontSize="10"/></StackPanel></Border>
+       <TextBlock Text="SCAN NOTES" Foreground="#AFA9FF" FontSize="9" FontWeight="Bold"/><TextBlock x:Name="DetectedCount" Text="0" FontSize="34" FontWeight="Bold" Foreground="#DCD8FF" Margin="0,7,0,0"/>
+       <TextBlock Text="Basic scan details and coverage" Foreground="#B6B0D8" FontSize="10"/></StackPanel></Border>
      </Grid>
      <Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Card}" Margin="0,0,7,0"><StackPanel><TextBlock Text="LAST INSPECTION" Foreground="{StaticResource Muted}" FontSize="9" FontWeight="Bold"/>
@@ -139,15 +139,15 @@
        <TextBlock Text="Your workspace" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock x:Name="LatestActivityText" Text="Your saved inspection history will appear here." Style="{StaticResource MutedText}" Margin="0,9,0,0"/></StackPanel></Border>
       <Border Grid.Column="1" Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="16" Padding="18" Margin="7,0,0,0"><StackPanel>
        <TextBlock Text="IMPORTANT CONTEXT" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
-       <TextBlock Text="A scan is an inspection aid, not an antivirus verdict." Foreground="#F1C987" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,5"/>
-       <TextBlock Text="A clean observation does not prove a client is unmodified. A review lead is not proof of cheating." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16"/></StackPanel></Border>
+       <TextBlock Text="Only proven file matches count." Foreground="#F1C987" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,5"/>
+       <TextBlock Text="Names, settings and unsigned files are not enough. This app ignores them instead of calling them cheats." Foreground="#C5AD88" FontSize="10" TextWrapping="Wrap" LineHeight="16"/></StackPanel></Border>
      </Grid>
     </StackPanel></ScrollViewer>
 
     <ScrollViewer x:Name="ScannerPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
      <Border Style="{StaticResource Card}" Padding="23" Effect="{StaticResource SoftShadow}"><StackPanel>
       <TextBlock Text="INSPECTION ENGINE" Style="{StaticResource Eyebrow}"/><TextBlock Text="Scan this computer." FontSize="23" FontWeight="Bold" Margin="0,8,0,5"/>
-      <TextBlock Text="Choose a scan scope, start the read-only inspection, and monitor progress. Long scans can be cancelled at any time." Style="{StaticResource MutedText}" Margin="0,0,0,17"/>
+      <TextBlock Text="Choose a scan scope and start. Only verified file hashes count as cheat detections. You can cancel at any time." Style="{StaticResource MutedText}" Margin="0,0,0,17"/>
       <TextBlock Text="SCAN SCOPE" Foreground="#AAB4C5" FontSize="9" FontWeight="Bold" Margin="0,0,0,6"/>
       <ComboBox x:Name="ScanModeCombo" Width="220" HorizontalAlignment="Left" SelectedIndex="0" ToolTip="Full PC scan checks accessible fixed-drive filenames, installed apps, startup entries and selected registry locations. Roblox-focused scan skips those broad checks.">
        <ComboBoxItem Content="Full PC scan"/><ComboBoxItem Content="Roblox-focused scan"/></ComboBox>
@@ -190,14 +190,14 @@
      <StackPanel Grid.Row="0" Margin="0,0,0,12">
       <Border Background="#382B1A" BorderBrush="#70552F" BorderThickness="1" CornerRadius="14" Padding="17"><Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel><TextBlock Text="LIVE REVIEW  /  RESULTS FIRST" Foreground="#E8B96C" FontSize="9" FontWeight="Bold"/>
-        <TextBlock Text="Review the strongest signals." FontSize="21" FontWeight="Bold" Margin="0,6,0,4"/>
-        <TextBlock Text="Names, paths and hashes are evidence to review—not proof that someone cheated in a Roblox session." Foreground="#C5AD88" TextWrapping="Wrap" MaxWidth="720" FontSize="10"/>
+       <StackPanel><TextBlock Text="STRICT DETECTION  /  EXACT MATCHES ONLY" Foreground="#FFB2B2" FontSize="9" FontWeight="Bold"/>
+        <TextBlock Text="Confirmed cheat matches." FontSize="21" FontWeight="Bold" Margin="0,6,0,4"/>
+        <TextBlock Text="A result appears here only when a file's SHA-256 exactly matches a verified cheat signature. No keyword guesses." Foreground="#D6B6B6" TextWrapping="Wrap" MaxWidth="720" FontSize="10"/>
         <TextBlock x:Name="CatalogStatusText" Text="Verified hash catalog: checking…" Foreground="#E8B96C" FontSize="9" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
        <Border Grid.Column="1" Background="#44331D" BorderBrush="#70552F" BorderThickness="1" CornerRadius="11" Padding="14,9" VerticalAlignment="Center">
-        <StackPanel><TextBlock Text="REVIEW LEADS" Foreground="#E8B96C" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center"/>
+        <StackPanel><TextBlock Text="CONFIRMED CHEATS" Foreground="#FFB2B2" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center"/>
          <TextBlock x:Name="CheatIndicatorCount" Text="0" Foreground="#F1C987" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center"/>
-         <TextBlock Text="VERIFIED FILE MATCHES" Foreground="#67D0A8" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+         <TextBlock Text="SIGNATURES LOADED" Foreground="#67D0A8" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,7,0,0"/>
          <TextBlock x:Name="VerifiedCheatCount" Text="0" Foreground="#70D5AF" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/></StackPanel>
        </Border>
       </Grid></Border>
@@ -217,7 +217,7 @@
       <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,9"><Grid>
        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <ComboBox x:Name="CheatFilterCombo" Width="170" SelectedIndex="0" SelectionChanged="CheatFilterCombo_SelectionChanged" Margin="0,0,9,0">
-        <ComboBoxItem Content="All review records"/><ComboBoxItem Content="Review leads"/><ComboBoxItem Content="Verified signatures"/></ComboBox>
+        <ComboBoxItem Content="All confirmed cheats"/><ComboBoxItem Content="Exact hash matches"/></ComboBox>
        <TextBox x:Name="CheatSearchBox" Grid.Column="1" ToolTip="Search indicators, paths, matched terms or evidence" TextChanged="CheatSearchBox_TextChanged"/>
        <TextBlock x:Name="CheatFilterCount" Grid.Column="2" Text="0 matches shown" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,3,0" FontSize="9"/>
       </Grid></Border>
@@ -226,7 +226,7 @@
         <DataGrid.Columns><DataGridTextColumn Header="PRIORITY" Binding="{Binding ReviewPriority}" Width="90"/><DataGridTextColumn Header="TYPE" Binding="{Binding IndicatorType}" Width="115"/>
          <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="115"/><DataGridTextColumn Header="INDICATOR" Binding="{Binding Title}" Width="*"/></DataGrid.Columns></DataGrid></Border>
        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,0"><DockPanel>
-        <StackPanel DockPanel.Dock="Top"><TextBlock Text="SELECTED SIGNAL" Style="{StaticResource Eyebrow}"/><TextBlock Text="Review details" FontSize="16" FontWeight="Bold" Margin="0,6,0,12"/></StackPanel>
+        <StackPanel DockPanel.Dock="Top"><TextBlock Text="MATCH DETAILS" Style="{StaticResource Eyebrow}"/><TextBlock Text="Verified file evidence" FontSize="16" FontWeight="Bold" Margin="0,6,0,12"/></StackPanel>
         <TextBox x:Name="CheatDetectionDetailsBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Text="Run a scan to populate review records."/></DockPanel></Border>
       </Grid>
      </Grid>
