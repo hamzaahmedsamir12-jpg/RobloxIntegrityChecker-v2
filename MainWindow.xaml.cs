@@ -450,6 +450,16 @@ public partial class MainWindow : Window
         HistoryCountText.Text = $"{matches.Count} of {_history.Count} saved inspections";
     }
 
+    private static string GetEvidenceIdentity(Finding finding)
+    {
+        if (!string.IsNullOrWhiteSpace(finding.EvidenceKey))
+            return finding.EvidenceKey;
+
+        // Backward compatibility for reports saved before evidence fingerprints existed.
+        string material = string.Join("|", finding.Category, finding.Title, finding.SourcePath, finding.Evidence);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(material)));
+    }
+
     private void CompareTwoLatest_Click(object sender, RoutedEventArgs e)
     {
         var latest = _history.OrderByDescending(x => x.Report.FinishedAt).Take(2).ToArray();
@@ -462,13 +472,18 @@ public partial class MainWindow : Window
 
         var newer = latest[0].Report;
         var older = latest[1].Report;
-        var oldTitles = older.Findings
-            .Where(x => IsDetectionPageItem(x))
-            .Select(x => x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var newTitles = newer.Findings
-            .Where(x => IsDetectionPageItem(x))
-            .Select(x => x.Title).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Where(title => !oldTitles.Contains(title)).Take(8).ToList();
+        var olderIndicators = older.Findings.Where(IsDetectionPageItem).ToList();
+        var newerIndicators = newer.Findings.Where(IsDetectionPageItem).ToList();
+        var oldKeys = olderIndicators.Select(GetEvidenceIdentity).ToHashSet(StringComparer.Ordinal);
+        var newKeys = newerIndicators.Select(GetEvidenceIdentity).ToHashSet(StringComparer.Ordinal);
+        var newlyObserved = newerIndicators
+            .Where(x => !oldKeys.Contains(GetEvidenceIdentity(x)))
+            .Select(x => $"{x.Title} — {x.SourcePath}")
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
+        var noLongerObserved = olderIndicators
+            .Where(x => !newKeys.Contains(GetEvidenceIdentity(x)))
+            .Select(x => $"{x.Title} — {x.SourcePath}")
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
 
         string change = newer.Findings.Count - older.Findings.Count >= 0
             ? $"+{newer.Findings.Count - older.Findings.Count}"
@@ -482,10 +497,14 @@ public partial class MainWindow : Window
         summary.AppendLine($"Observations: {older.Findings.Count}");
         summary.AppendLine($"Cheat-related keyword matches: {older.Findings.Count(x => IsDetectionPageItem(x))}");
         summary.AppendLine();
-        summary.AppendLine("New indicator titles in the newer report:");
-        summary.AppendLine(newTitles.Count == 0 ? "None compared with the previous report." : string.Join(Environment.NewLine, newTitles));
+        summary.AppendLine($"Newly observed evidence items ({newlyObserved.Count} shown):");
+        summary.AppendLine(newlyObserved.Count == 0 ? "None." : string.Join(Environment.NewLine, newlyObserved));
         summary.AppendLine();
-        summary.AppendLine("Comparison is a change summary only. Keyword matches are review leads, not proof of cheating.");
+        summary.AppendLine($"Previously observed items not present in the newer report ({noLongerObserved.Count} shown):");
+        summary.AppendLine(noLongerObserved.Count == 0 ? "None." : string.Join(Environment.NewLine, noLongerObserved));
+        summary.AppendLine();
+        summary.AppendLine("Items are matched using stable evidence fingerprints (with a compatibility fallback for older reports). A missing item only means it was not observed in the newer scan; it does not prove deletion or removal.");
+        summary.AppendLine("Keyword matches are review leads, not proof of cheating.");
         MessageBox.Show(summary.ToString(), "Latest scan comparison", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
