@@ -50,7 +50,7 @@ public sealed class ScanReport
         "A zero match count is not proof that the computer is clean.",
         "A file hash match identifies file bytes. It does not prove that the file was opened, injected, or used in a Roblox session.",
         "This tool does not inspect arbitrary process memory, remote handles, remote threads, manual-mapped images, or network traffic.",
-        "The full scan checks executable files on accessible fixed drives only when the verified catalog contains entries.",
+        "The full scan checks supported executable file types on accessible fixed-drive directories only when the verified catalog contains entries; selected Windows and recovery/system directories are excluded.",
         "The full fixed-drive pass excludes Windows, Recovery, Recycle Bin, System Volume Information, PerfLogs, Config.Msi, MSOCache, and $WinREAgent; it also skips reparse points, inaccessible folders, network drives, and removable drives.",
         "Unverified names, settings, unsigned modules, installed-app names, startup entries, and registry keywords are ignored rather than labelled as cheats.",
         "Standard user permissions may limit which running Roblox modules Windows allows the app to inspect."

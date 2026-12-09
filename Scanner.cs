@@ -236,9 +236,6 @@ public sealed class Scanner
                     visited++;
                     CheckVerifiedSignature(file.FullName, "Roblox local data folder");
 
-                    if (!IsRegularFile(file.FullName))
-                        continue;
-
                     if (file.Name.Equals("ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
                     {
                         try
