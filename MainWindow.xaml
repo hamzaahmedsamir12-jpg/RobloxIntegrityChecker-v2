@@ -131,7 +131,7 @@
                                FontWeight="Bold"
                                Foreground="#4D9BFF"/>
 
-                    <TextBlock Text="VERSION 2.0"
+                    <TextBlock Text="VERSION 3.0"
                                FontSize="9"
                                Foreground="#7186A4"
                                Margin="0,5,0,0"/>
@@ -363,7 +363,7 @@
                         Margin="0,0,9,0">
 
                     <StackPanel>
-                        <TextBlock Text="CLEAN CHECKS"
+                        <TextBlock Text="INFORMATIONAL OBSERVATIONS"
                                    Foreground="#75D7AE"
                                    FontSize="10"
                                    FontWeight="Bold"/>
@@ -374,7 +374,7 @@
                                    FontWeight="Bold"
                                    Margin="0,7,0,0"/>
 
-                        <TextBlock Text="No suspicious indicators found"
+                        <TextBlock Text="Context only — not a clean-PC guarantee"
                                    Foreground="#83B9A5"
                                    FontSize="10"
                                    Margin="0,4,0,0"/>
@@ -390,7 +390,7 @@
                         Margin="5,0">
 
                     <StackPanel>
-                        <TextBlock Text="NEEDS REVIEW"
+                        <TextBlock Text="REVIEW LEADS"
                                    Foreground="#FFD166"
                                    FontSize="10"
                                    FontWeight="Bold"/>
@@ -401,7 +401,7 @@
                                    FontWeight="Bold"
                                    Margin="0,7,0,0"/>
 
-                        <TextBlock Text="Indicators requiring investigation"
+                        <TextBlock Text="Low-confidence leads need validation"
                                    Foreground="#C5A969"
                                    FontSize="10"
                                    Margin="0,4,0,0"/>
@@ -417,7 +417,7 @@
                         Margin="9,0,0,0">
 
                     <StackPanel>
-                        <TextBlock Text="REVIEW STATUS"
+                        <TextBlock Text="CONFIRMED CHEATS"
                                    Foreground="#C5A4FF"
                                    FontSize="10"
                                    FontWeight="Bold"/>
@@ -428,7 +428,7 @@
                                    FontWeight="Bold"
                                    Margin="0,7,0,0"/>
 
-                        <TextBlock Text="Not automatically assigned as cheating"
+                        <TextBlock Text="Never assigned automatically"
                                    Foreground="#B4A1D0"
                                    FontSize="10"
                                    Margin="0,4,0,0"/>
