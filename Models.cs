@@ -27,6 +27,11 @@ public sealed class ScanReport
     public string SignatureCatalogVersion { get; set; } = "not loaded";
     public string ScanMode { get; set; } = "Full PC scan";
     public int SignatureCatalogEntryCount { get; set; }
+    public int FilesVisited { get; set; }
+    public int InaccessibleFolders { get; set; }
+    public int KeywordMatches { get; set; }
+    public int DetailedMatchesOmitted { get; set; }
+    public int FixedDrivesInspected { get; set; }
     public List<string> Limitations { get; set; } = new()
     {
         "No scan can prove that a player cheated or did not cheat.",
