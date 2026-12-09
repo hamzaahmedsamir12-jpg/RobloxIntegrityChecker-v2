@@ -58,7 +58,7 @@ public partial class MainWindow : Window
 
     private void UpdateCounts()
     {
-        CleanCount.Text = _items.Count(x => x.Severity == "Clean").ToString();
+        CleanCount.Text = _items.Count(x => x.Severity == "Informational").ToString();
         SuspiciousCount.Text = _items.Count(x => x.Severity == "Suspicious").ToString();
         DetectedCount.Text = "0";
     }
