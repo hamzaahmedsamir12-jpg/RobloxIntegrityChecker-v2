@@ -15,6 +15,11 @@ public sealed class Scanner
     private readonly List<Finding> _findings = new();
     private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationToken _cancellationToken;
+    private int _filesVisited;
+    private int _inaccessibleFolders;
+    private int _keywordMatches;
+    private int _detailedMatchesOmitted;
+    private int _fixedDrivesInspected;
 
     // File/process-name indicators are intentionally treated as review leads only.
     // Avoid very short or common terms that create excessive false positives.
@@ -39,6 +44,7 @@ public sealed class Scanner
         _cancellationToken = cancellationToken;
         _cancellationToken.ThrowIfCancellationRequested();
         _findings.Clear();
+        _filesVisited = _inaccessibleFolders = _keywordMatches = _detailedMatchesOmitted = _fixedDrivesInspected = 0;
         var report = new ScanReport
         {
             StartedAt = DateTime.Now,
@@ -89,6 +95,11 @@ public sealed class Scanner
             _cancellationToken.ThrowIfCancellationRequested();
             _progress(96, "Finalizing evidence");
         });
+        report.FilesVisited = _filesVisited;
+        report.InaccessibleFolders = _inaccessibleFolders;
+        report.KeywordMatches = _keywordMatches;
+        report.DetailedMatchesOmitted = _detailedMatchesOmitted;
+        report.FixedDrivesInspected = _fixedDrivesInspected;
         report.FinishedAt = DateTime.Now;
         report.Findings = _findings.OrderByDescending(x => SeverityRank(x.Severity)).ToList();
         _progress(100, "Scan complete");
@@ -316,6 +327,7 @@ public sealed class Scanner
         foreach (var drive in DriveInfo.GetDrives().Where(d =>
                      d.DriveType == DriveType.Fixed && d.IsReady))
         {
+            _fixedDrivesInspected++;
             _log($"Scanning accessible filenames on {drive.Name} (read-only).");
             var pending = new Stack<string>();
             pending.Push(drive.RootDirectory.FullName);
@@ -406,6 +418,10 @@ public sealed class Scanner
             }
         }
 
+        _filesVisited = filesVisited;
+        _inaccessibleFolders = inaccessibleFolders;
+        _keywordMatches = matchesRecorded;
+        _detailedMatchesOmitted = Math.Max(0, matchesRecorded - maxDetailedMatches);
         _log($"PC-wide filename scan finished: {filesVisited:N0} files visited, {matchesRecorded:N0} keyword matches, {inaccessibleFolders:N0} inaccessible folders.");
         if (matchesRecorded > maxDetailedMatches)
             Add("Suspicious", "PC-wide filename review", "Additional filename matches omitted from detailed list",
