@@ -19,6 +19,71 @@ public partial class MainWindow : Window
         Log("Important: a clean result does not prove a client is unmodified. Findings are leads, not proof of cheating.");
     }
 
+    private void SetNavigation(string page)
+    {
+        PageTitle.Text = page switch
+        {
+            "Dashboard" => "Security Overview",
+            "Scanner" => "System Scanner",
+            "Findings" => "Investigation Findings",
+            _ => page
+        };
+
+        var buttons = new[] { DashboardNavButton, ScannerNavButton, FindingsNavButton,
+                              HistoryNavButton, SettingsNavButton };
+        foreach (var button in buttons)
+            button.Background = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#1B2B43"));
+
+        var selected = page switch
+        {
+            "Dashboard" => DashboardNavButton,
+            "Scanner" => ScannerNavButton,
+            "Findings" => FindingsNavButton,
+            "History" => HistoryNavButton,
+            _ => SettingsNavButton
+        };
+        selected.Background = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#19345A"));
+    }
+
+    private void DashboardNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Dashboard");
+        StatusText.Text = "DASHBOARD — OVERVIEW";
+        ScanButton.Focus();
+    }
+
+    private void ScannerNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Scanner");
+        StatusText.Text = "SCANNER — READY TO INSPECT THIS DEVICE";
+        ScanButton.Focus();
+    }
+
+    private void FindingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Findings");
+        StatusText.Text = $"FINDINGS — {_items.Count} OBSERVATION(S) IN CURRENT REPORT";
+        FindingsGrid.Focus();
+    }
+
+    private void HistoryNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("History");
+        MessageBox.Show(
+            "No saved investigation history is available yet. Reports are currently kept for this app session only. Export a report to save it permanently.",
+            "Investigation history", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void SettingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        SetNavigation("Settings");
+        MessageBox.Show(
+            "Inspection settings\n\nMode: Read-only local inspection\nAutomatic actions: Disabled\nAutomatic cheat confirmations: Disabled\n\nThe scanner checks the limited evidence sources documented in the project. Findings are review leads, not proof of cheating.",
+            "Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private void Log(string message)
     {
         Dispatcher.Invoke(() =>
