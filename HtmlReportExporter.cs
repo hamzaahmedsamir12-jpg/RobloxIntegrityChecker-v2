@@ -15,7 +15,7 @@ public static class HtmlReportExporter
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roblox Integrity Checker — Investigation Report</title>
+<title>Roblox Integrity Checker — Strict Detection Report</title>
 <style>
 :root{color-scheme:dark;--bg:#08111f;--panel:#111f32;--line:#29415f;--text:#edf4ff;--muted:#a5b6cd;--blue:#77bdff;--amber:#ffd27a;--green:#8ce0bc}
 *{box-sizing:border-box}body{margin:0;padding:32px;background:var(--bg);color:var(--text);font:14px/1.6 Segoe UI,Arial,sans-serif}
@@ -41,12 +41,12 @@ ul{padding-left:22px}.notice{border-left:3px solid var(--amber);padding:10px 14p
             .Append(Meta("Signature catalog", $"{report.SignatureCatalogVersion} ({report.SignatureCatalogEntryCount} entries)"))
             .Append("</div></section>");
         html.Append("<section class=\"card\"><h2>Scope and interpretation</h2><p>")
-            .Append(E(report.Scope)).Append("</p><div class=\"notice\">This report records observations, not a verdict. A review lead does not prove cheating. An exact catalog hash match identifies file bytes, not whether a person executed the file or used it in a Roblox session. No scan can guarantee that a PC is clean.</div></section>");
+            .Append(E(report.Scope)).Append("</p><div class=\"notice\">Only an exact SHA-256 match to a verified catalog entry is counted as a confirmed cheat file. A hash match identifies file bytes; it does not prove the file was used in a Roblox session. A zero count is not proof that the PC is clean.</div></section>");
         html.Append("<section class=\"card\"><h2>Summary</h2><div class=\"meta\">")
             .Append(Meta("Total observations", report.Findings.Count.ToString()))
-            .Append(Meta("Review leads", report.Findings.Count(x => x.IndicatorType == "Review lead").ToString()))
-            .Append(Meta("Verified file matches", report.Findings.Count(x => x.IndicatorType == "Verified cheat signature").ToString()))
-            .Append(Meta("Informational observations", report.Findings.Count(x => x.IndicatorType != "Review lead" && x.IndicatorType != "Verified cheat signature").ToString()))
+            .Append(Meta("Confirmed cheat matches", report.Findings.Count(x => DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType)).ToString()))
+            .Append(Meta("Verified signatures loaded", report.SignatureCatalogEntryCount.ToString()))
+            .Append(Meta("Other scan notes", report.Findings.Count(x => !DetectionPolicy.IsConfirmedCheat(x.Severity, x.IndicatorType)).ToString()))
             .Append("</div></section>");
         html.Append("<section class=\"card\"><h2>Scan coverage</h2>");
         if (report.ScanMode == "Full PC scan")
@@ -54,19 +54,19 @@ ul{padding-left:22px}.notice{border-left:3px solid var(--amber);padding:10px 14p
             html.Append("<div class=\"meta\">")
                 .Append(Meta("Fixed drives inspected", report.FixedDrivesInspected.ToString()))
                 .Append(Meta("Files visited", report.FilesVisited.ToString("N0")))
-                .Append(Meta("Filename keyword matches", report.KeywordMatches.ToString("N0")))
+                .Append(Meta("Keyword-based cheat flags", "Disabled"))
                 .Append(Meta("Inaccessible folders", report.InaccessibleFolders.ToString("N0")))
-                .Append(Meta("Additional matches omitted", report.DetailedMatchesOmitted.ToString("N0")))
-                .Append("</div><p class=\"muted\">Coverage metrics describe the filename/folder metadata pass only; they do not represent every file, Windows location, or artifact on the PC.</p>");
+                .Append(Meta("Additional matches omitted", "0"))
+                .Append("</div><p class=\"muted\">Coverage counts show files visited during exact-hash checks. Protected and inaccessible locations are not included.</p>");
         }
         else
-            html.Append("<p class=\"muted\">The Roblox-focused profile does not run the broad fixed-drive filename pass. These metrics are not applicable.</p>");
+            html.Append("<p class=\"muted\">The Roblox-focused profile checks Roblox-related locations only. It does not scan every file on fixed drives.</p>");
         html.Append("</section>");
         html.Append("<section class=\"card\"><h2>Findings</h2>");
-        if (report.Findings.Count == 0) html.Append("<p class=\"muted\">No observations were recorded. This does not prove the PC is clean.</p>");
+        if (report.Findings.Count == 0) html.Append("<p class=\"muted\">No scan notes or confirmed matches were recorded. A zero count is not proof that the PC is clean.</p>");
         foreach (var f in report.Findings)
         {
-            string css = f.IndicatorType == "Verified cheat signature" ? "verified" : f.IndicatorType == "Review lead" ? "lead" : "";
+            string css = DetectionPolicy.IsConfirmedCheat(f.Severity, f.IndicatorType) ? "verified" : "";
             html.Append("<article><span class=\"pill ").Append(css).Append("\">").Append(E(f.IndicatorType)).Append("</span> ")
                 .Append("<span class=\"pill\">").Append(E(f.ReviewPriority)).Append("</span><h3>")
                 .Append(E(f.Title)).Append("</h3><div class=\"muted\">").Append(E(f.Category)).Append(" · ")
