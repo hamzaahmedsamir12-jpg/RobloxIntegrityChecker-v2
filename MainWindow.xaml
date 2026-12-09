@@ -1,7 +1,7 @@
 <Window x:Class="RobloxIntegrityChecker.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Roblox Integrity Checker 4.0" Height="850" Width="1420" MinHeight="680" MinWidth="1040" FontFamily="Segoe UI"
+ Title="Roblox Integrity Checker 5.0" Height="850" Width="1420" MinHeight="680" MinWidth="1040" FontFamily="Segoe UI"
  Background="#0B0F17" Foreground="#E8ECF5" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" Loaded="Window_Loaded">
  <Window.Resources>
@@ -78,7 +78,7 @@
        <TextBlock Text="R" FontSize="26" FontWeight="Bold" Foreground="#171D2A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0"><TextBlock Text="INTEGRITY" FontSize="15" FontWeight="Bold" Foreground="#E8ECF5"/>
-       <TextBlock Text="CHECKER  /  4.0" FontSize="9" Foreground="#6558E8" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+       <TextBlock Text="CHECKER  /  5.0" FontSize="9" Foreground="#6558E8" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
      </Grid>
      <Border Height="1" Background="#2A3444" Margin="0,22,0,20"/>
      <TextBlock Text="WORKSPACE" Foreground="#7F8BA0" FontSize="9" FontWeight="Bold" Margin="5,0,0,9"/>
@@ -93,7 +93,7 @@
      <StackPanel><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#18A875" VerticalAlignment="Center" Margin="0,0,8,0"/>
       <TextBlock Text="LOCAL INSPECTION" Foreground="#67D0A8" FontSize="9" FontWeight="Bold"/></StackPanel>
       <TextBlock Text="Read-only by design. No uploads, automatic accusations or bans." Foreground="#A4AEC0" FontSize="10" TextWrapping="Wrap" Margin="0,9,0,0" LineHeight="15"/>
-      <TextBlock Text="COMMUNITY TOOL  •  V4.0" Foreground="#7F8BA0" FontSize="8" Margin="0,13,0,0"/></StackPanel>
+      <TextBlock Text="COMMUNITY TOOL  •  V5.0" Foreground="#7F8BA0" FontSize="8" Margin="0,13,0,0"/></StackPanel>
     </Border>
    </Grid>
   </Border>
