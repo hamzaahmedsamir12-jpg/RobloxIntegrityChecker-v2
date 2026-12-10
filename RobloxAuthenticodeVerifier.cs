@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace RobloxIntegrityChecker;
@@ -39,7 +40,7 @@ public static class RobloxAuthenticodeVerifier
         if (!OperatingSystem.IsWindows())
             return new(RobloxAuthenticodeStatus.VerificationUnavailable, "", "Windows Authenticode verification is only available on Windows.");
 
-        X509Certificate2 certificate;
+        X509Certificate certificate;
         try
         {
             certificate = X509Certificate2.CreateFromSignedFile(path);
