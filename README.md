@@ -2,7 +2,11 @@
 
 A read-only Windows desktop tool for checking Roblox-related files and visible running modules. Version 5.0 uses a strict detection rule: **only an exact SHA-256 match to an independently verified cheat-file signature is counted as a confirmed cheat.**
 
-## Roblox client publisher integrity\n\nVersion 5.0 adds a read-only Windows Authenticode check for the core Roblox player and launcher executables. It asks Windows to validate the embedded signature, then checks that the signer subject identifies **Roblox Corporation**. Results are informational integrity observations, not cheat detections. A valid signature supports publisher authenticity but does not prove every client component is untouched. A missing, invalid, unavailable, or unexpected publisher signature should be checked against a fresh install from the official Roblox installer; the app never deletes or repairs files.\n\n## What counts as a cheat?
+## Roblox client publisher integrity
+
+Version 5.0 adds a read-only Windows Authenticode check for the core Roblox player and launcher executables. It asks Windows to validate the embedded signature, then checks that the signer subject identifies **Roblox Corporation**. Results are informational integrity observations, not cheat detections. A valid signature supports publisher authenticity but does not prove every client component is untouched. A missing, invalid, unavailable, or unexpected publisher signature should be checked against a fresh install from the official Roblox installer; the app never deletes or repairs files.
+
+## What counts as a cheat?
 
 A result is counted only when all of these are true:
 
