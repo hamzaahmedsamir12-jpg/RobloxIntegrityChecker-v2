@@ -5,9 +5,16 @@ static void Assert(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+Assert(RobloxAuthenticodeVerifier.IsRobloxPublisherSubject("CN=Roblox Corporation, O=Roblox Corporation, C=US"),
+    "The expected Roblox publisher subject was not recognized.");
+Assert(!RobloxAuthenticodeVerifier.IsRobloxPublisherSubject("CN=Unrelated Publisher, O=Unrelated Publisher, C=US"),
+    "An unrelated publisher was incorrectly accepted.");
+Assert(!RobloxAuthenticodeVerifier.IsRobloxPublisherSubject("CN=Roblox Corporation Fake, O=Roblox Corporation Fake"),
+    "A lookalike publisher was incorrectly accepted.");
+
 var report = new ScanReport
 {
-    ToolVersion = "4.0",
+    ToolVersion = "5.0",
     ScanMode = "Full PC scan",
     FilesVisited = 1234,
     FixedDrivesInspected = 1,

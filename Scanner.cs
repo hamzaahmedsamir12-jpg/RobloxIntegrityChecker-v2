@@ -11,6 +11,7 @@ public sealed class Scanner
     private readonly bool _fullPcScan;
     private readonly List<Finding> _findings = new();
     private readonly HashSet<string> _signatureCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _robloxIntegrityCheckedPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _findingKeys = new(StringComparer.Ordinal);
     private CancellationToken _cancellationToken;
     private int _filesVisited;
@@ -43,6 +44,7 @@ public sealed class Scanner
                 : "Read-only strict inspection of visible Roblox processes, accessible Roblox modules and local Roblox client files. Broad keyword sweeps are not used as cheat detections."
         };
         _signatureCheckedPaths.Clear();
+        _robloxIntegrityCheckedPaths.Clear();
         if (VerifiedCheatSignatureCatalog.Count == 0)
             Add("Clean", "Detection status", "Strict detection catalog is not configured",
                 $"Catalog version={VerifiedCheatSignatureCatalog.Version}; entries=0",
@@ -145,6 +147,8 @@ public sealed class Scanner
                 string path = "";
                 try { path = p.MainModule?.FileName ?? ""; } catch { }
                 CheckVerifiedSignature(path, "Running process image");
+                if (name.Contains("Roblox", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(path))
+                    CheckRobloxExecutableIntegrity(path, "Running Roblox process");
                 bool isRoblox = name.Contains("Roblox", StringComparison.OrdinalIgnoreCase);
                 if (isRoblox)
                 {
@@ -235,6 +239,9 @@ public sealed class Scanner
 
                     visited++;
                     CheckVerifiedSignature(file.FullName, "Roblox local data folder");
+                    if (file.Name.Equals("RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase) ||
+                        file.Name.Equals("RobloxPlayerLauncher.exe", StringComparison.OrdinalIgnoreCase))
+                        CheckRobloxExecutableIntegrity(file.FullName, "Roblox installation folder");
 
                     if (file.Name.Equals("ClientAppSettings.json", StringComparison.OrdinalIgnoreCase))
                     {
@@ -370,6 +377,46 @@ public sealed class Scanner
             "The scanner checked accessible files against the loaded verified SHA-256 catalog. Files that did not match are not reported as cheats. This does not prove every file or running process is clean.",
             confidence: "Informational",
             action: "Use the confirmed match count as the result. A zero count is not a guarantee that no cheat is present.");
+    }
+
+
+    // Independently verifies the Windows Authenticode signature and expected
+    // Roblox publisher for core client executables. This is an integrity
+    // observation only; it is never treated as proof of cheating.
+    private void CheckRobloxExecutableIntegrity(string path, string source)
+    {
+        if (string.IsNullOrWhiteSpace(path) ||
+            !(Path.GetFileName(path).Equals("RobloxPlayerBeta.exe", StringComparison.OrdinalIgnoreCase) ||
+              Path.GetFileName(path).Equals("RobloxPlayerLauncher.exe", StringComparison.OrdinalIgnoreCase)) ||
+            !_robloxIntegrityCheckedPaths.Add(Path.GetFullPath(path)))
+            return;
+
+        try
+        {
+            _cancellationToken.ThrowIfCancellationRequested();
+            var result = RobloxAuthenticodeVerifier.Verify(path);
+            string status = result.Status switch
+            {
+                RobloxAuthenticodeStatus.ValidRobloxPublisher => "Valid Roblox publisher signature",
+                RobloxAuthenticodeStatus.PublisherMismatch => "Authenticode signature is valid, but publisher is not Roblox Corporation",
+                RobloxAuthenticodeStatus.InvalidSignature => "Authenticode signature validation failed",
+                RobloxAuthenticodeStatus.NoSignature => "No Authenticode signature was found",
+                _ => "Signature could not be verified"
+            };
+
+            Add("Clean", "Roblox client integrity", status,
+                $"Path={path}; Publisher={result.Publisher}; Status={result.Status}; Detail={result.Detail}; Source={source}",
+                "This is a read-only Windows Authenticode integrity check of a core Roblox executable. A valid signature from Roblox Corporation supports file publisher authenticity, but does not prove the entire client is untampered or that a player did or did not cheat. Non-matching or unavailable signatures are review notes, not cheat detections.",
+                confidence: result.Status == RobloxAuthenticodeStatus.ValidRobloxPublisher ? "Publisher verified" : "Needs review",
+                action: result.Status == RobloxAuthenticodeStatus.ValidRobloxPublisher
+                    ? "No action is needed based on this signature check alone."
+                    : "Compare the file with a fresh Roblox installation from the official Roblox installer. Do not delete it based on this result.");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _log($"Could not verify Roblox executable signature {Path.GetFileName(path)}: {ex.GetType().Name}");
+        }
     }
 
     private void CheckVerifiedSignature(string path, string source)
